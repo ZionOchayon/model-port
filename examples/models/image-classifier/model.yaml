@@ -14,7 +14,7 @@ resources:
   train: { workers: 2, cpus_per_worker: 1, memory_per_worker: 2Gi }
   serve: { replicas: 1, cpus: 0.5, memory: 1Gi }
 train:
-  epochs: 5
+  epochs: 10
   batch_size: 64
   learning_rate: 0.001
   params: { image_size: 64, in_channels: 3 }
