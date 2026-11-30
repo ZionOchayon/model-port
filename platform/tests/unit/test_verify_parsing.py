@@ -79,6 +79,47 @@ def test_ops_run_state_and_row_hashes():
     assert ops.row_hashes(a) != ops.row_hashes(c)
 
 
+def test_clone_tags_keep_lineage_and_drop_decisions():
+    import ops
+
+    champion = {
+        "modelport.state": "champion",
+        "modelport.state_changed_at": "2026-11-29T10:00:00Z",
+        "modelport.gate.result": "passed",
+        "modelport.gate.reasons": "[]",
+        "modelport.canary.result": "passed",
+        "modelport.dataset": "fashion-mnist",
+        "modelport.dataset_version": "1",
+        "modelport.dataset_sha256": "d" * 64,
+        "modelport.val_uri": "s3://datasets/fashion-mnist/v1/val.parquet",
+        "modelport.code_sha256": "c" * 64,
+        "modelport.spec_sha256": "s" * 64,
+        "modelport.submission_run_id": "sub-1",
+        "modelport.train_run_id": "train-1",
+        "modelport.train_rayjob": "train-fashion-classifier-abc",
+        "modelport.image": "modelport-ray:dev",
+        "modelport.runtime_pip": '["torch==2.15.0"]',
+        "modelport.framework": "pytorch",
+    }
+    tags = ops.clone_tags(champion, champion_version="1", run_id="clone-run", spec_sha256="e" * 64)
+    assert tags["modelport.state"] == "registered"
+    assert (tags["modelport.train_run_id"], tags["modelport.spec_sha256"]) == ("clone-run", "e" * 64)
+    assert tags["modelport.train_rayjob"] == "clone-of-v1"  # never matches the champion's own RayJob
+    for key in (
+        "dataset",
+        "dataset_version",
+        "dataset_sha256",
+        "val_uri",
+        "code_sha256",
+        "image",
+        "framework",
+    ):
+        assert tags[f"modelport.{key}"] == champion[f"modelport.{key}"]
+    assert tags["modelport.runtime_pip"] == champion["modelport.runtime_pip"]
+    assert tags["modelport.submission_run_id"] == "sub-1"
+    assert not [k for k in tags if k.startswith(("modelport.gate.", "modelport.canary.", "modelport.state_"))]
+
+
 def test_snapshot_has_checkpoint():
     import ops
 

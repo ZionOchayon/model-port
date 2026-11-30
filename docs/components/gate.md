@@ -14,7 +14,7 @@ For a model's **first version** (no champion yet) there is one condition:
 2. **No class left behind:** no class's score drops more than `evaluation.max_drop_per_class` below the champion's.
 3. **Not slower:** inference latency ≤ the champion's × (1 + `evaluation.max_latency_increase`).
 
-The validation set is the champion's (so both are judged on the same rows), or the new version's own `val.parquet` for a first version. Latency is the median of `evaluation.latency_repeats` timed calls of `run_inference` on `evaluation.latency_batch_size` rows, after one warm-up call.
+The validation set is the champion's (so both are judged on the same rows), or the new version's own `val.parquet` for a first version. Latency is the median of `evaluation.latency_repeats` timed calls of `run_inference` on `evaluation.latency_batch_size` rows, after one warm-up call. When the new version and the champion use the same `runtime.pip`, the new version's evaluation job loads the champion too and times both call for call, alternating which goes first, so both are measured under the same load; that champion time is the reference (the reason then says `timed in the same job`). Otherwise each version is timed in its own job.
 
 Every failed condition is reported, not only the first:
 

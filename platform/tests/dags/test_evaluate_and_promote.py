@@ -44,11 +44,20 @@ def test_prepare_uses_champion_val_set(tmp_path):
     assert out["candidate_run"] != out["champion_run"]
     assert reg.runs[out["candidate_run"]]["tags"][Tag.EVAL_KEY] == f"{MODEL}/2/{V1_VAL}/manual__x"
     assert out["runtime_pip"] == {"2": ["torch==2.15.0"], "1": ["torch==2.15.0"]}
+    assert out["paired_champion"] == "1"  # same runtime.pip: the candidate's job also times the champion
     assert out["auto_deploy"] is True
     first = dag_module.prepare({"model": MODEL, "version": "2"}, "manual__x", reg, tmp_path)
     assert first["candidate_run"] == out["candidate_run"]  # a retry reuses the eval runs
     alone = dag_module.prepare({"model": MODEL, "version": "2"}, "r", registry(champion=False), tmp_path)
     assert (alone["champion"], alone["val_uri"], alone["champion_run"]) == (None, V2_VAL, None)
+    assert alone["paired_champion"] is None
+
+
+def test_prepare_does_not_pair_versions_with_different_pip(tmp_path):
+    reg = registry()
+    reg.set_version_tags(MODEL, "2", {Tag.RUNTIME_PIP: '["torch==2.16.0"]'})  # one process cannot load both
+    out = dag_module.prepare({"model": MODEL, "version": "2"}, "r", reg, tmp_path)
+    assert (out["champion"], out["paired_champion"]) == ("1", None)
 
 
 def test_rerun_on_decided_version_skips(tmp_path):
@@ -95,6 +104,24 @@ def test_evaluation_job_submission(platform_settings):
     assert job["runtime_env"]["env_vars"]["MLFLOW_TRACKING_URI"] == platform_settings.mlflow_uri
     assert "AWS_SECRET_ACCESS_KEY" not in job["runtime_env"]["env_vars"]  # secrets come from the pod
     assert job["entrypoint_num_cpus"] == 1.0
+
+
+def test_candidate_job_times_the_paired_champion(platform_settings):
+    jobs = Jobs()
+    dag_module.run_evaluation(
+        jobs,
+        platform_settings,
+        model=MODEL,
+        version="2",
+        val_uri=V1_VAL,
+        report_run="run-9",
+        runtime_pip=[],
+        cpus=1.0,
+        dag_run_id="manual__x",
+        paired_champion="1",
+    )
+    (job,) = jobs.submitted
+    assert job["entrypoint"].endswith(" --report-run-id run-9 --champion-version 1")
 
 
 def report(version, metric, per_class=None):

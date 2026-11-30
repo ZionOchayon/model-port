@@ -142,7 +142,7 @@ tests:
               summary: "Canary of m failed and was rolled back"
               runbook_url: "https://github.com/ZionOchayon/model-port/blob/main/docs/runbook.md#canaryfailed"
 
-  # One failed DAG run.
+  # One failed DAG run on a series that already existed.
   - interval: 1m
     input_series:
       - series: 'airflow_dagrun_failed_count{dag_id="train_model"}'
@@ -158,6 +158,25 @@ tests:
             exp_annotations:
               summary: "DAG train_model failed after all retries"
               runbook_url: "https://github.com/ZionOchayon/model-port/blob/main/docs/runbook.md#dagfailed"
+
+  # A DAG's first failure creates its series at 1 (statsd exporter); an old failure does not fire again.
+  - interval: 1m
+    input_series:
+      - series: 'airflow_dagrun_failed_count{dag_id="ingest_dataset"}'
+        values: "_x10 1x20" # first failure at about 10m
+      - series: 'airflow_dagrun_failed_count{dag_id="batch_inference"}'
+        values: "1x30" # failed before the window, nothing since
+    alert_rule_test:
+      - eval_time: 13m
+        alertname: DagFailed
+        exp_alerts:
+          - exp_labels: { severity: warning, dag_id: ingest_dataset }
+            exp_annotations:
+              summary: "DAG ingest_dataset failed after all retries"
+              runbook_url: "https://github.com/ZionOchayon/model-port/blob/main/docs/runbook.md#dagfailed"
+      - eval_time: 25m
+        alertname: DagFailed
+        exp_alerts: []
 
   # A RayJob pending for 12 minutes fires; a running one does not.
   - interval: 1m

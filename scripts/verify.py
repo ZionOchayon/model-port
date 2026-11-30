@@ -213,6 +213,15 @@ class Context:
         require(info, f"{self.model} has no candidate or champion")
         return info
 
+    def trained_version(self) -> Any:  # noqa: ANN401
+        """The version the latest submission's train_model run registered (drill clones train nothing)."""
+        from modelport.naming import Tag, rayjob_name
+
+        rayjob = rayjob_name(self.model, self.submit_run())
+        info = self.registry.find_version_by_tag(self.model, Tag.TRAIN_RAYJOB, rayjob)
+        require(info, f"{self.model} has no version trained by RayJob {rayjob}")
+        return info
+
 
 def v01(ctx: Context) -> None:
     """Every pod Ready, shared RayCluster ready, all DAGs loaded without import errors."""
@@ -243,7 +252,7 @@ def v04(ctx: Context) -> None:
     run_id = ctx.submit_run()
     timing = ctx.airflow.xcom("train_model", run_id, "wait_rayjob")
     require(timing and timing.get("job_status") == "SUCCEEDED", f"wait_rayjob XCom of {run_id} is {timing}")
-    info = ctx.good_version()
+    info = ctx.trained_version()
     params = ctx.registry.client.get_run(info.tags[Tag.TRAIN_RUN_ID]).data.params
     require(int(params.get("workers", 0)) >= 2, f"training run param workers={params.get('workers')}")
     deadline = time.monotonic() + CLUSTER_GONE_WAIT_S
@@ -259,7 +268,7 @@ def v05(ctx: Context) -> None:
     """A checkpoint was registered at every epoch."""
     from modelport.naming import Tag
 
-    info = ctx.good_version()
+    info = ctx.trained_version()
     history = ctx.registry.client.get_metric_history(info.tags[Tag.TRAIN_RUN_ID], "checkpoint_saved")
     missing = missing_steps([m.step for m in history], epochs=ctx.spec(info).train.epochs)
     require(not missing, f"no checkpoint_saved at epoch steps {missing}")
@@ -304,12 +313,17 @@ def v07a(ctx: Context) -> None:
 
 
 def v07b(ctx: Context) -> None:
-    """A deliberately broken version was rejected with reasons and holds no alias."""
+    """A deliberately broken version was rejected with reasons and holds no alias.
+
+    A version that passed the gate can still be rejected by its canary; its reasons are then the canary's.
+    """
     rejected = [v for v in ctx.versions() if v.tags.get("modelport.state") == "rejected"]
     require(rejected, "no rejected version")
     for v in rejected:
+        stage = "gate" if v.tags.get("modelport.gate.result") == "failed" else "canary"
         require(
-            json.loads(v.tags.get("modelport.gate.reasons") or "[]"), f"v{v.version} rejected without reasons"
+            json.loads(v.tags.get(f"modelport.{stage}.reasons") or "[]"),
+            f"v{v.version} rejected without {stage} reasons",
         )
         require(not v.aliases, f"rejected v{v.version} still has aliases {list(v.aliases)}")
 

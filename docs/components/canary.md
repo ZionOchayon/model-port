@@ -14,13 +14,14 @@ A version that passed the gate does not replace the champion at once. It is serv
 | `fault_error_rate`    | `0`                                           | Drill only: the share of the candidate's requests that fail on purpose.                                                  |
 
 ```text
-check_candidate → start_canary → wait_canary_ready → canary_traffic ∥ observe → judge → branch
+check_candidate → start_canary → wait_canary_ready → open_canary → wait_canary_weight
+  → canary_traffic ∥ observe → judge → branch
   passed: route_all_to_candidate → wait_route → promote_aliases → update_champion_app
           → wait_champion_ready → retire_candidate_app → wait_final
   failed: remove_candidate_app → mark_rejected → wait_after_rollback
 ```
 
-1. **Start.** The candidate is written to the registered model's serve tags with its weight (`serving.canary_weight`, or 1 when the model has no champion yet) and the RayService is rendered and applied. `wait_canary_ready` waits until every app runs. If the candidate app cannot deploy (for example its self-test fails), the canary fails at once with the app's message instead of waiting out the window.
+1. **Start.** The candidate is written to the registered model's serve tags at weight 0 (1 when the model has no champion yet) and the RayService is rendered and applied. `wait_canary_ready` waits until every app runs, so no request reaches a candidate app that is still starting. Then `open_canary` sets its share (`serving.canary_weight`) and the observation window starts. If the candidate app cannot deploy (for example its self-test fails), the canary fails at once with the app's message instead of waiting out the window; it never gets traffic. A candidate app that fails while `wait_canary_weight` waits is rolled back the same way.
 2. **Observe.** `observe` waits for the window to pass. Traffic is the router's real split: no request falls back to the champion.
 3. **Judge.** Prometheus is read over the window, and every rule below is checked.
 4. **Promote or roll back.** A failed canary is an outcome, not a failed run: the run succeeds and the reasons are stored.
@@ -77,7 +78,7 @@ Both run in the `bench` workflow and their outcomes are in [docs/results/drills.
 
 | Drill                                    | What it does                                                                                                                                                                                       | Check |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `bench/drills/canary_failure.sh [MODEL]` | Trains a new version that passes the gate, then canaries it with `fault_error_rate` 0.5 for 3 minutes. It must be rolled back and `rejected` for its error rate, and the champion must not change. | V-10  |
-| `bench/drills/zero_downtime.sh [MODEL]`  | Trains a new version, then runs its canary and promotion while a load generator sends 5 requests a second for 7 minutes. No request may fail, and the promotion must finish while the load runs.   | V-11  |
+| `bench/drills/canary_failure.sh [MODEL]` | Registers the champion's own model files as a new version (`scripts/ops.py clone-champion`: same predictions, so it passes the gate at the model's own limits for the right reason), then canaries it with `fault_error_rate` 0.5 for 3 minutes. It must be rolled back and `rejected` for its error rate, and the champion must not change. | V-10  |
+| `bench/drills/zero_downtime.sh [MODEL]`  | Registers the champion's model files as a new version the same way, then runs its canary and promotion while a load generator sends 5 requests a second for 7 minutes. No request may fail, and the promotion must finish while the load runs.   | V-11  |
 
 The load generator also runs on its own: `python -m modelport_platform.tools.loadgen --model NAME --rows FILE` exits 1 on any failed request.

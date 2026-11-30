@@ -15,13 +15,31 @@ from modelport.registry import ModelRegistry
 from modelport_platform import dagkit
 
 
+def _already_trained(
+    registry: ModelRegistry, model: str, submission_run_id: str, dataset_version: int
+) -> bool:
+    """The newest version is from the latest submission and was trained on this dataset version or newer."""
+    newest = registry.latest_version(model)
+    return (
+        newest is not None
+        and newest.tags.get(Tag.SUBMISSION_RUN_ID) == submission_run_id
+        and int(newest.tags.get(Tag.DATASET_VERSION) or 0) >= dataset_version
+    )
+
+
 def subscribers(events: Iterable[Mapping[str, Any]], registry: ModelRegistry) -> list[dict[str, Any]]:
-    """One train_model trigger per (subscribed model, new dataset version)."""
+    """One train_model trigger per (subscribed model, new dataset version) the model was not trained on yet.
+
+    An event can be processed after `modelport submit` subscribed the model and trained it on that very
+    version; retraining the same code on the same data would only add a duplicate version.
+    """
     triggers = []
     for extra in events:
         dataset, version = str(extra["dataset"]), int(extra["version"])
         for model in registry.list_models(tag_equals={Tag.DATASET: dataset, Tag.AUTO_RETRAIN: "true"}):
             tags = registry.model_tags(model)
+            if _already_trained(registry, model, tags[Tag.LATEST_SUBMISSION_RUN_ID], version):
+                continue
             triggers.append(
                 {
                     "trigger_run_id": retrain_run_id(model, dataset, version),

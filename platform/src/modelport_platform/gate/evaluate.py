@@ -1,9 +1,12 @@
 """The evaluation job (runs on the shared RayCluster): measure one version on one validation set.
 
-`python -m modelport_platform.gate.evaluate --model NAME --version V --val-uri S3URI --report-run-id RUN_ID`
+`python -m modelport_platform.gate.evaluate --model NAME --version V --val-uri S3URI --report-run-id RUN_ID
+[--champion-version C]`
 
-It measures and never decides: the DAG compares the reports. Exit codes: 0 ok, 1 unexpected,
-3 the registered signature rejects the validation data, 4 the label column is missing.
+It measures and never decides: the DAG compares the reports. With `--champion-version` the champion is
+loaded too and timed call for call with the version, so cluster load cannot favour either one.
+Exit codes: 0 ok, 1 unexpected, 3 the registered signature rejects the validation data, 4 the label column
+is missing.
 """
 
 import argparse
@@ -51,33 +54,48 @@ def predict_batches(
 
 
 def measure_latency(
-    model: Inference,
+    models: Sequence[Inference],
     frame: pd.DataFrame,
     *,
     batch_size: int,
     repeats: int,
     clock: Callable[[], float] = time.perf_counter,
-) -> float:
-    """Median milliseconds of `run_inference` on the first `batch_size` rows, after one warm-up call."""
+) -> list[float]:
+    """Median milliseconds of each model's `run_inference` on the first `batch_size` rows.
+
+    Each model gets one warm-up call; then every repeat times each model once, rotating which goes first,
+    so several models see the same load and none always runs right after another.
+    """
     batch = frame.head(batch_size)
-    model.run_inference(batch)
-    timings = []
-    for _ in range(repeats):
-        start = clock()
+    for model in models:
         model.run_inference(batch)
-        timings.append((clock() - start) * 1000)
-    return float(statistics.median(timings))
+    timings: list[list[float]] = [[] for _ in models]
+    for r in range(repeats):
+        for i in [(r + k) % len(models) for k in range(len(models))]:
+            start = clock()
+            models[i].run_inference(batch)
+            timings[i].append((clock() - start) * 1000)
+    return [float(statistics.median(t)) for t in timings]
 
 
 def evaluate(
-    model: Inference, val: pd.DataFrame, spec: ModelSpec, *, version: str, val_uri: str
+    model: Inference,
+    val: pd.DataFrame,
+    spec: ModelSpec,
+    *,
+    version: str,
+    val_uri: str,
+    champion: Inference | None = None,
 ) -> EvalReport:
-    """Score and time one loaded version on `val` (which holds the label column)."""
+    """Score and time one loaded version on `val` (which holds the label column); time `champion` with it."""
     predictions = predict_batches(model, val)
     y_true = val[spec.data.label_column].astype(str).tolist()
     metric, per_class = score(spec.evaluation.metric, y_true, predictions["prediction"].tolist(), spec.labels)
-    latency = measure_latency(
-        model, val, batch_size=spec.evaluation.latency_batch_size, repeats=spec.evaluation.latency_repeats
+    latency, *paired = measure_latency(
+        [model] if champion is None else [model, champion],
+        val,
+        batch_size=spec.evaluation.latency_batch_size,
+        repeats=spec.evaluation.latency_repeats,
     )
     return EvalReport(
         model=spec.name,
@@ -90,6 +108,7 @@ def evaluate(
         latency_ms_median=latency,
         latency_batch_size=spec.evaluation.latency_batch_size,
         created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        champion_latency_ms_median=paired[0] if paired else None,
     )
 
 
@@ -100,6 +119,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--version", required=True)
     parser.add_argument("--val-uri", required=True)
     parser.add_argument("--report-run-id", required=True)
+    parser.add_argument("--champion-version", help="also time this version, call for call (same runtime.pip)")
     return parser.parse_args(argv)
 
 
@@ -132,7 +152,10 @@ def run(args: argparse.Namespace, *, registry: ReportStore, read_val: Callable[[
             f"The registered signature of {args.model} v{args.version} rejects the validation data: {err}",
             "Make signature.inputs in model.yaml match the dataset's columns and types.",
         )
-    report = evaluate(loaded.model, val, spec, version=args.version, val_uri=args.val_uri)
+    champion = (
+        load_version(f"models:/{args.model}/{args.champion_version}").model if args.champion_version else None
+    )
+    report = evaluate(loaded.model, val, spec, version=args.version, val_uri=args.val_uri, champion=champion)
     registry.log_json(args.report_run_id, "gate/report.json", report.to_json())
     registry.log_metrics(
         args.report_run_id,
@@ -145,6 +168,7 @@ def run(args: argparse.Namespace, *, registry: ReportStore, read_val: Callable[[
         version=args.version,
         metric=report.metric,
         latency_ms_median=report.latency_ms_median,
+        champion_latency_ms_median=report.champion_latency_ms_median,
         n_samples=report.n_samples,
     )
     return 0

@@ -74,6 +74,8 @@ if [[ $STAGE == v0.3 ]]; then
   NEG="ci_negative_${GITHUB_RUN_ID:-local}"
   group ops trigger train_model "$NEG" --conf '{"model": "fashion-classifier", "submission_run_id": "does-not-exist"}'
   group ops wait-dag-run train_model "$NEG" --state failed --timeout 900
+  # the failure reaches Prometheus with the next statsd-exporter scrape, not with the run's state
+  group ops wait-metric 'max(airflow_dagrun_failed_count{dag_id="train_model"})' --timeout 120
   group uv run python scripts/metrics_check.py --profile "$P" --negative
   # drifted traffic; V-16 waits up to 20 minutes from here for ModelDriftCritical
   date +%s > .data/v16-start

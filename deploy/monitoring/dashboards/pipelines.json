@@ -46,7 +46,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (dag_id) (increase(airflow_dagrun_duration_count[24h]))",
+          "expr": "sum by (dag_id) ((airflow_dagrun_duration_count unless airflow_dagrun_duration_count offset 24h) or increase(airflow_dagrun_duration_count[24h]))",
           "legendFormat": "{{dag_id}}",
           "datasource": {
             "type": "prometheus",
@@ -78,7 +78,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (dag_id) (increase(airflow_dagrun_failed_count[24h]))",
+          "expr": "sum by (dag_id) ((airflow_dagrun_failed_count unless airflow_dagrun_failed_count offset 24h) or increase(airflow_dagrun_failed_count[24h]))",
           "legendFormat": "{{dag_id}}",
           "datasource": {
             "type": "prometheus",
@@ -122,7 +122,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms"
+          "unit": "s"
         },
         "overrides": []
       }
@@ -154,7 +154,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms"
+          "unit": "s"
         },
         "overrides": []
       }
@@ -186,7 +186,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms"
+          "unit": "s"
         },
         "overrides": []
       }

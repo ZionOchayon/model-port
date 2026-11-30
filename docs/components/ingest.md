@@ -72,6 +72,6 @@ In every case the file is removed from `incoming/`. A quarantined file is not an
 
 ## DAG `retrain_on_dataset`
 
-Scheduled on the Asset of every dataset in `MODELPORT_DATASETS`. For each new version it finds the registered models tagged `modelport.dataset=<dataset>` and `modelport.auto_retrain=true` (`modelport submit` sets both from `data.dataset` and `data.auto_retrain`) and starts `train_model` for each with run ID `retrain__<model>__<dataset>__v<N>`. A retrain uses the model's latest submission (its code and spec file) on the new version. Starting the same retrain twice is a no-op.
+Scheduled on the Asset of every dataset in `MODELPORT_DATASETS`. For each new version it finds the registered models tagged `modelport.dataset=<dataset>` and `modelport.auto_retrain=true` (`modelport submit` sets both from `data.dataset` and `data.auto_retrain`) and starts `train_model` for each with run ID `retrain__<model>__<dataset>__v<N>`. A retrain uses the model's latest submission (its code and spec file) on the new version. Starting the same retrain twice is a no-op, and a model whose newest version already comes from its latest submission on that dataset version (or a newer one) is skipped: a version that lands just before `modelport submit` is trained once, by the submission.
 
 To stop retraining a model, set `data.auto_retrain: false` and submit again.

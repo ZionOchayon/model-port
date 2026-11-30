@@ -113,5 +113,23 @@ def test_report_json_roundtrip():
         "latency_ms_median",
         "latency_batch_size",
         "created_at",
+        "champion_latency_ms_median",
     }
     assert EvalReport.from_json(payload) == r
+    paired = dataclasses.replace(r, champion_latency_ms_median=9.5)
+    assert EvalReport.from_json(paired.to_json()) == paired
+    del payload["champion_latency_ms_median"]  # reports written before paired timing
+    assert EvalReport.from_json(payload).champion_latency_ms_median is None
+
+
+def test_latency_timed_with_champion_uses_the_paired_time():
+    # the champion's own job was slower (other load); the paired time in the candidate's job is the reference
+    candidate = dataclasses.replace(report(0.81, latency=12.0), champion_latency_ms_median=11.0)
+    decision = decide(candidate, dataclasses.replace(CHAMPION, latency_ms_median=5.0), POLICY)
+    assert decision.passed
+    latency = next(c for c in decision.checks if c.name is CheckName.LATENCY)
+    assert latency.detail == "latency 12.0 ms <= champion 11.0 ms (timed in the same job) + 20%"
+    slow = dataclasses.replace(candidate, latency_ms_median=13.3)
+    assert decide(slow, CHAMPION, POLICY).reasons == (
+        "latency 13.3 ms > champion 11.0 ms (timed in the same job) + 20%",
+    )
