@@ -3,6 +3,7 @@ import io
 import sys
 from pathlib import Path
 
+import jinja2
 import pandas as pd
 import pytest
 
@@ -64,4 +65,7 @@ def test_params_and_trigger():
         params.get_param("duration_minutes").resolve(31)
     trigger = dag_module.DAG.get_task("trigger_drift_check")
     assert trigger.trigger_dag_id == "drift_check"
-    assert trigger.trigger_run_id == "simulate__{{ params.model }}__{{ ts_nodash }}"
+    # a run triggered through the API has no logical date, so its context has no ts/ds variables
+    context = {"params": {"model": "fashion-classifier"}, "run_id": "ci_simulate_1"}
+    rendered = jinja2.Environment(undefined=jinja2.StrictUndefined).from_string(trigger.trigger_run_id)
+    assert rendered.render(context) == "simulate__fashion-classifier__ci_simulate_1"
