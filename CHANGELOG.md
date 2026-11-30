@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Documentation for v0.3: component guides for drift (the two layers, PSI, thresholds, `drift_check`,
+  `simulate_drift`), monitoring (sources, the metric catalogue, the dashboards panel by panel,
+  `make metrics-check`) and alerts (each rule, its threshold source and runbook link); the README gains
+  Monitoring and Related project sections and the v0.3 scope (FR-15, FR-16, NFR-7).
 - `make demo` (FR-1, FR-16): uploads the three datasets, onboards both example models from their default
   `model.yaml`, runs one batch day, then runs `simulate_drift` and prints the Grafana dashboards. `make
   verify` now checks what the demo leaves behind (`verify.py --demo`: V-01, V-02, V-04, V-05, V-06, V-07a,

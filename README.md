@@ -4,7 +4,7 @@
 
 A data scientist puts a model into production with one command, on a local Kubernetes cluster.
 
-modelport is an open-source ML platform on kind: distributed training on Ray, dataset versioning with quality checks, an evaluation gate, online serving with a canary and zero-downtime promotion, and daily batch inference, all driven by `modelport submit`. Drift monitoring, dashboards and alerts (v0.3) are next; see [Scope](#scope-of-v02).
+modelport is an open-source ML platform on kind: distributed training on Ray, dataset versioning with quality checks, an evaluation gate, online serving with a canary and zero-downtime promotion, daily batch inference, and drift detection with dashboards and alerts, all driven by `modelport submit`. See [Scope](#scope-of-v03).
 
 ## Quickstart
 
@@ -52,6 +52,7 @@ modelport submit DIR
                          │         └─ failed → rolled back, state rejected, every reason recorded
                          └─ failed → state rejected, every reason recorded
 every day: Airflow batch_inference → each champion scores s3://batch-input/<dataset>/<day>/ on the shared cluster
+every day: Airflow drift_check → PSI of each champion's logged traffic against its training baseline → alerts
 new file in s3://incoming/<dataset>/
   └─ Airflow ingest_dataset: quality checks → dataset v<N+1> or quarantine
        └─ retrain_on_dataset → train_model for every subscribed model
@@ -63,7 +64,7 @@ new file in s3://incoming/<dataset>/
 | `champion` | The version that serves traffic and scores batch input. |
 | `previous` | The champion before the current one, for rollback. |
 
-Details: [ingest](docs/components/ingest.md), [training](docs/components/training.md), [gate](docs/components/gate.md), [serving](docs/components/serving.md), [canary and rollback](docs/components/canary.md), [batch](docs/components/batch.md).
+Details: [ingest](docs/components/ingest.md), [training](docs/components/training.md), [gate](docs/components/gate.md), [serving](docs/components/serving.md), [canary and rollback](docs/components/canary.md), [batch](docs/components/batch.md), [drift](docs/components/drift.md), [monitoring](docs/components/monitoring.md), [alerts](docs/components/alerts.md).
 
 ## Commands
 
@@ -91,8 +92,8 @@ All options and exit codes: [CLI reference](docs/components/cli.md).
 | `make verify` | After `make demo`: check what it left behind from the artifacts (MLflow, RayJob state, S3, Prometheus, Grafana on full). The CI flow checks more with `scripts/verify.py --checks`. |
 | `make demo` | Onboard both example models from their default `model.yaml`, run one batch day, then send drifted traffic until `ModelDriftCritical` fires. Needs the full profile (16 GB for Docker). |
 | `make bench` | Measure the Ray patterns and run the failure drills for the results table (`REPS=5`). |
-| `make metrics-check` | Every Prometheus target up, every catalogue metric with data (v0.3). |
-| `make rules-test` | Unit tests for the alert rules (v0.3). |
+| `make metrics-check` | Every Prometheus target up, every metric source with data. |
+| `make rules-test` | Unit tests for the alert rules. |
 
 ## Architecture
 
@@ -119,11 +120,11 @@ How it is installed, key by key: [infrastructure](docs/components/infrastructure
 
 The [Results](#results) table measures the first two on the same job. A shared cluster with a worker already up is the cheap case: no cluster to create and about a quarter of the CPU-seconds. From zero workers, the shared cluster and a RayJob spend about the same 20-30 s getting a worker ready, but a RayJob counts it as startup and the shared cluster as duration. That is why evaluation and batch share one cluster while training gets its own.
 
-## Scope of v0.2
+## Scope of v0.3
 
-Working: ingest with quality checks and quarantine, dataset versions, retraining on new data, distributed training with checkpoints and resume, registration with lineage and a drift baseline, the evaluation gate, serving on Ray Serve with a canary judged on live errors and latency, zero-downtime promotion and rollback, daily batch inference with reruns that never duplicate, and `validate`, `submit`, `status`, `predict`, `promote` and `rollback`. CI brings the whole platform up on kind and runs this flow end to end, including a deliberately broken model that must be rejected, a training worker killed mid-run, two models served side by side and a batch day run twice.
+Working: ingest with quality checks and quarantine, dataset versions, retraining on new data, distributed training with checkpoints and resume, registration with lineage and a drift baseline, the evaluation gate, serving on Ray Serve with a canary judged on live errors and latency, zero-downtime promotion and rollback, daily batch inference with reruns that never duplicate, and `validate`, `submit`, `status`, `predict`, `promote` and `rollback`. On top of that: drift detection in two layers (daily PSI per feature, and the live prediction distribution), Prometheus metrics from every component, four Grafana dashboards, seven alerts with a runbook section each, optional Slack notifications, and `make demo`.
 
-Not yet (v0.3): drift detection, Grafana dashboards and alerts, `make demo` and `make metrics-check`.
+CI brings the whole platform up on kind and runs this flow end to end, including a deliberately broken model that must be rejected, a training worker killed mid-run, two models served side by side, a promotion under load, a canary that must be rolled back, a batch day run twice, a metrics check and drifted traffic that must fire `ModelDriftCritical`. The full profile (Grafana, Alertmanager, `make demo`) needs 16 GB for Docker and is not run in CI.
 
 ## Results
 
@@ -141,6 +142,19 @@ Median (min-max) of n runs per pattern. Host: runner: 4 vCPU, 15 GiB. Raw data: 
 
 Failure drills, run once per bench in the same workflow ([outcomes](docs/results/drills.md)): a training worker killed after its first checkpoint resumes instead of restarting; a promotion under constant load fails no request; a canary that fails half its requests is rolled back while the champion keeps serving.
 
+## Monitoring
+
+Prometheus scrapes Ray, KubeRay, Serve, Airflow, MLflow, MinIO and Kubernetes; DAGs push gate, canary, alias and drift results to a Pushgateway. On the full profile, Grafana has four dashboards in the folder `modelport`:
+
+| Dashboard | Shows |
+| --- | --- |
+| Platform overview | Firing alerts, Ray clusters and RayJobs, CPU and memory per Ray cluster and namespace, pods not ready, restarts, OOM kills. |
+| Serving | Requests, 5xx ratio and latency per model against its threshold, the canary traffic split, replicas and app status. |
+| Models | Active versions, promotion history, last gate and canary result, PSI per feature, live confidence and class shares against the baseline. |
+| Pipelines | DAG runs and durations, task durations, scheduler delay, the Ray patterns' startup, duration and CPU-seconds. |
+
+Alerts: `ModelDriftWarning`, `ModelDriftCritical` (batch and live), `ServeErrorRate`, `ServeLatencyP95`, `CanaryFailed`, `DagFailed` and `RayJobStuck`. Drift thresholds and latency limits come from each model's `model.yaml`. Details: [monitoring](docs/components/monitoring.md), [drift](docs/components/drift.md), [alerts](docs/components/alerts.md), [runbook](docs/runbook.md#alerts).
+
 ## Known gaps
 
 modelport is a development environment, not a production platform:
@@ -153,6 +167,10 @@ modelport is a development environment, not a production platform:
 ## Versions
 
 Every pinned version (Kubernetes, Ray, KubeRay, Airflow, MLflow, PostgreSQL, Python packages) is in [`versions.env`](versions.env) and the lock files.
+
+## Related project
+
+[ray-slurm-vs-kuberay](https://github.com/ZionOchayon/ray-slurm-vs-kuberay) runs one PyTorch training job on Ray under Slurm and under KubeRay. modelport reuses its kind and KubeRay lessons; the two share no code.
 
 ## License and data credits
 
