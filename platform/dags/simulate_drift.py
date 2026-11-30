@@ -100,7 +100,7 @@ def simulate_drift() -> None:
     trigger = TriggerDagRunOperator(
         task_id="trigger_drift_check",
         trigger_dag_id="drift_check",
-        trigger_run_id="simulate__{{ params.model }}__{{ ts_nodash }}",
+        trigger_run_id="simulate__{{ params.model }}__{{ run_id }}",  # API-triggered runs have no ts_nodash
         conf={"models": ["{{ params.model }}"], "window_hours": 1},
     )
     send_task(load_task()) >> trigger
