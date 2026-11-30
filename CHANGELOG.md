@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `make demo` (FR-1, FR-16): uploads the three datasets, onboards both example models from their default
+  `model.yaml`, runs one batch day, then runs `simulate_drift` and prints the Grafana dashboards. `make
+  verify` now checks what the demo leaves behind (`verify.py --demo`: V-01, V-02, V-04, V-05, V-06, V-07a,
+  V-14, V-16, and V-15 on the full profile); the CI flow keeps its own, longer list.
+
 - Checks V-15 (full profile: the four dashboards are in Grafana and most panels have data) and V-16
   (`ModelDriftCritical` fires within 20 minutes of `simulate_drift`, and is in Alertmanager on the full
   profile; `verify.py --wait-alert-until-minutes`). The CI end-to-end flow now runs the v0.3 stage, and
@@ -49,6 +54,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `make ui` prints the Grafana login again on the full profile (a broken line continuation hid it).
 - No request fails when a canary starts: the candidate app starts at weight 0 and gets its share only
   once Serve reports it running (`deploy_candidate` tasks `open_canary`, `wait_canary_weight`); a
   candidate that fails in between is rolled back, not left serving.

@@ -5,7 +5,7 @@ include versions.env
 export
 
 PROFILE ?= full
-MODEL ?= fashion-classifier
+MODEL ?= image-classifier
 UP_TIMEOUT ?= 1500
 REPS ?= 5
 
@@ -27,10 +27,10 @@ ui: ## Port-forward the UIs and print their URLs
 	@bash scripts/ui.sh
 
 demo: ## Onboard both example models end to end, then inject drift
-	@echo "make demo: not implemented yet"; exit 1
+	@bash scripts/demo.sh
 
-verify: ## Check runs from their artifacts (MLflow, RayJob state, S3, Prometheus)
-	@echo "make verify: not implemented yet"; exit 1
+verify: ## Check what make demo left behind from its artifacts (MLflow, RayJob state, S3, Prometheus)
+	@bash scripts/ui.sh < /dev/null > /dev/null && set -a && . .modelport/credentials.env && set +a && uv run python scripts/verify.py --profile $(PROFILE) --model $(MODEL) --demo --wait-alert-until-minutes 20
 
 bench: ## FR-13 measurements and failure drills; updates docs/results and README (REPS=5)
 	@bash scripts/ui.sh && set -a && . .modelport/credentials.env && set +a && uv run python bench/bench.py --reps $(REPS)

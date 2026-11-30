@@ -36,7 +36,9 @@ if [[ -f .modelport/credentials.env ]]; then
   # shellcheck source=/dev/null
   . .modelport/credentials.env
   echo "ui: Airflow login modelport / ${MODELPORT_AIRFLOW_PASSWORD}"
-  [[ -n ${MODELPORT_GRAFANA_PASSWORD:-} ]] && $k get svc -n monitoring grafana > /dev/null 2>&1 \n    && echo "ui: Grafana login admin / ${MODELPORT_GRAFANA_PASSWORD}"
+  if [[ -n ${MODELPORT_GRAFANA_PASSWORD:-} ]] && $k get svc -n monitoring grafana > /dev/null 2>&1; then
+    echo "ui: Grafana login admin / ${MODELPORT_GRAFANA_PASSWORD}"
+  fi
 fi
 if [[ ${MODELPORT_TOOLBOX:-} == 1 && -t 0 ]]; then
   echo "ui: forwarding until Ctrl+C"

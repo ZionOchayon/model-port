@@ -82,14 +82,14 @@ All options and exit codes: [CLI reference](docs/components/cli.md).
 | --- | --- |
 | `make up` | Create the kind cluster and install everything (`PROFILE=full` or `smoke`). |
 | `make down` | Delete the cluster and local state. |
-| `make ui` | Port-forward Airflow, MLflow, MinIO, the Ray dashboard, Serve and Prometheus, and print the URLs and login. |
+| `make ui` | Port-forward Airflow, MLflow, MinIO, the Ray dashboard, Serve, Prometheus and (full profile) Grafana and Alertmanager, and print the URLs and logins. |
 | `make images` | Build the three modelport images and load them into kind. |
 | `make test` | Unit, contract and local integration tests (no cluster). |
 | `make lint` | `ruff check` and `ruff format --check`. |
 | `make typecheck` | `mypy --strict`. |
 | `make help` | List the targets. |
-| `make verify` | Check runs from their artifacts (not wired yet: run `uv run python scripts/verify.py --profile full --model NAME`). |
-| `make demo` | Onboard both example models end to end (v0.3). |
+| `make verify` | After `make demo`: check what it left behind from the artifacts (MLflow, RayJob state, S3, Prometheus, Grafana on full). The CI flow checks more with `scripts/verify.py --checks`. |
+| `make demo` | Onboard both example models from their default `model.yaml`, run one batch day, then send drifted traffic until `ModelDriftCritical` fires. Needs the full profile (16 GB for Docker). |
 | `make bench` | Measure the Ray patterns and run the failure drills for the results table (`REPS=5`). |
 | `make metrics-check` | Every Prometheus target up, every catalogue metric with data (v0.3). |
 | `make rules-test` | Unit tests for the alert rules (v0.3). |

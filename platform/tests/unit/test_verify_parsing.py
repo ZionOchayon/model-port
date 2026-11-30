@@ -26,6 +26,17 @@ def test_checks_for_stage():
     assert "V-12" in verify.checks_for_stage("v0.2")
 
 
+def test_select_checks():
+    # make verify after make demo: only what the demo leaves evidence for; Grafana only on full
+    demo = verify.select_checks(None, demo=True, stage="v0.3", profile="smoke")
+    assert demo == ["V-01", "V-02", "V-04", "V-05", "V-06", "V-07a", "V-14", "V-16"]
+    assert verify.select_checks(None, demo=True, stage="v0.3", profile="full") == [*demo, "V-15"]
+    assert verify.select_checks(None, demo=False, stage="v0.1", profile="full") == verify.checks_for_stage(
+        "v0.1"
+    )
+    assert verify.select_checks("V-16", demo=True, stage="v0.3", profile="full") == ["V-16"]
+
+
 def test_zip_matches_folder():
     folder = {"model.py", "model.yaml", "example/input.parquet"}
     entries = ["model/model.py", "model/model.yaml", "model/example/input.parquet"]

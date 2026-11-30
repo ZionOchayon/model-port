@@ -1,7 +1,9 @@
 """Check a modelport stack from its artifacts (MLflow, S3, Airflow REST, KubeRay objects), not exit codes.
 
-Usage: uv run python scripts/verify.py --profile smoke|full [--model NAME] [--checks V-04,V-06] [--stage v0.1]
-Prints PASS/FAIL per check; exit 1 if any check fails. Needs `make up` and `make ui`.
+Usage: uv run python scripts/verify.py --profile smoke|full [--model NAME]
+       [--checks V-04,V-06 | --stage v0.1 | --demo]
+Prints PASS/FAIL per check; exit 1 if any check fails. Needs `make up` and `make ui`. `--demo` (make verify)
+runs the checks `make demo` leaves evidence for.
 """
 
 from __future__ import annotations
@@ -32,6 +34,9 @@ STAGE_CHECKS: dict[str, tuple[str, ...]] = {
     "v0.3": ("V-14", "V-16"),
 }
 STAGES = tuple(STAGE_CHECKS)
+# `make demo` leaves evidence for these only; the drills, the broken version, the corrupt upload and the
+# two batch runs are the e2e flow's (scripts/e2e.sh)
+DEMO_CHECKS: Final = ("V-01", "V-02", "V-04", "V-05", "V-06", "V-07a", "V-14", "V-16")
 LINEAGE_TAGS = (
     "modelport.dataset",
     "modelport.dataset_version",
@@ -68,6 +73,16 @@ CLUSTER_GONE_WAIT_S = 120
 def checks_for_stage(stage: str) -> list[str]:
     """Every check up to and including `stage` (stages are cumulative)."""
     return [c for s in STAGES[: STAGES.index(stage) + 1] for c in STAGE_CHECKS[s]]
+
+
+def select_checks(checks: str | None, *, demo: bool, stage: str, profile: str) -> list[str]:
+    """`--checks` as given, else the demo's or the stage's checks, plus V-15 (Grafana) on the full profile."""
+    if checks:
+        return parse_checks(checks)
+    wanted = list(DEMO_CHECKS) if demo else checks_for_stage(stage)
+    if profile == "full" and "V-16" in wanted:
+        wanted.append("V-15")  # Grafana runs on the full profile only
+    return wanted
 
 
 def parse_checks(text: str) -> list[str]:
@@ -748,17 +763,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--model", default="fashion-classifier")
     parser.add_argument("--checks", help="comma-separated check IDs (default: every check of --stage)")
     parser.add_argument("--stage", choices=STAGES)
+    parser.add_argument("--demo", action="store_true", help="the checks `make demo` leaves evidence for")
     parser.add_argument(
         "--wait-alert-until-minutes", type=float, default=0, help="V-16: wait this long after .data/v16-start"
     )
     args = parser.parse_args(argv)
     stage = args.stage or default_stage((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
-    wanted = parse_checks(args.checks) if args.checks else checks_for_stage(stage)
+    wanted = select_checks(args.checks, demo=args.demo, stage=stage, profile=args.profile)
     ctx = build_context(args.model)
     ctx.profile = args.profile
     ctx.wait_alert_minutes = args.wait_alert_until_minutes
-    if args.profile == "full" and not args.checks and "V-16" in wanted:
-        wanted.append("V-15")  # Grafana runs on the full profile only
     results: list[tuple[str, str | None]] = []
     for check in wanted:
         fn = CHECKS.get(check)
