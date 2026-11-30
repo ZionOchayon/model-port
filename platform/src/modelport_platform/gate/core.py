@@ -28,6 +28,8 @@ class EvalReport:
     latency_ms_median: float
     latency_batch_size: int
     created_at: str  # ISO 8601 UTC
+    # the champion timed in this version's job, call for call with it (same load); None when timed alone
+    champion_latency_ms_median: float | None = None
 
     def to_json(self) -> dict[str, Any]:
         """JSON form."""
@@ -50,6 +52,9 @@ class EvalReport:
             latency_ms_median=float(payload["latency_ms_median"]),
             latency_batch_size=int(payload["latency_batch_size"]),
             created_at=payload["created_at"],
+            champion_latency_ms_median=(
+                None if (paired := payload.get("champion_latency_ms_median")) is None else float(paired)
+            ),
         )
 
 
@@ -137,12 +142,14 @@ def _per_class(candidate: EvalReport, champion: EvalReport, policy: GatePolicy) 
 
 
 def _latency(candidate: EvalReport, champion: EvalReport, policy: GatePolicy) -> CheckResult:
-    limit = champion.latency_ms_median * (1 + policy.max_latency_increase)
+    paired = candidate.champion_latency_ms_median
+    reference = champion.latency_ms_median if paired is None else paired
+    limit = reference * (1 + policy.max_latency_increase)
     passed = candidate.latency_ms_median <= limit + _TOLERANCE
     op = "<=" if passed else ">"
     detail = (
-        f"latency {candidate.latency_ms_median:.1f} ms {op} champion {champion.latency_ms_median:.1f} ms"
-        f" + {policy.max_latency_increase:.0%}"
+        f"latency {candidate.latency_ms_median:.1f} ms {op} champion {reference:.1f} ms"
+        f"{'' if paired is None else ' (timed in the same job)'} + {policy.max_latency_increase:.0%}"
     )
     return CheckResult(CheckName.LATENCY, passed, detail)
 

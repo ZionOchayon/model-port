@@ -59,3 +59,16 @@ def test_models_without_auto_retrain_skipped():
     ]
     assert names == ["fashion-classifier"]
     assert dag_module.subscribers([{"dataset": "eurosat", "version": 1}], registry()) == []
+
+
+def test_dataset_version_the_latest_submission_already_trained_on_is_skipped():
+    # the event can be processed after `modelport submit` subscribed the model and trained it on that data
+    reg = registry()
+    reg.add_version("fashion-classifier", {Tag.SUBMISSION_RUN_ID: "run-7", Tag.DATASET_VERSION: "2"})
+    event = {"dataset": "fashion-mnist", "version": 2}
+    assert dag_module.subscribers([event], reg) == []
+    newer = dag_module.subscribers([{**event, "version": 3}], reg)
+    assert [t["conf"]["dataset_version"] for t in newer] == [3]
+    reg.add_version("fashion-classifier", {Tag.SUBMISSION_RUN_ID: "run-6", Tag.DATASET_VERSION: "2"})
+    older_code = dag_module.subscribers([event], reg)  # the newest version is not from the latest submission
+    assert [t["conf"]["model"] for t in older_code] == ["fashion-classifier"]

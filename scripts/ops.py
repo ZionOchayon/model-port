@@ -13,6 +13,8 @@ Commands:
   snapshot-predictions --day D --out FILE          row counts and row hashes of s3://predictions/*/<D>/
   wait-checkpoint <model> <rayjob> [--timeout S]   Ray Train registered a checkpoint of that run
   wait-metric <promql> [--timeout S]               the aggregating PromQL query has a value in Prometheus
+  clone-champion <model> --spec FILE               register the champion's model files as a new version with
+                                                   that spec; prints the version (the drills' new version)
 """
 
 from __future__ import annotations
@@ -22,9 +24,11 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import sys
+import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -236,6 +240,84 @@ def wait_metric(args: argparse.Namespace) -> int:
     return poll(f"wait-metric {args.promql}", lambda: client.scalar(args.promql) is not None, args.timeout)
 
 
+# lineage a clone shares with its champion; the run, spec and RayJob are its own, decisions are not copied
+CLONED_TAGS = (
+    "modelport.framework",
+    "modelport.dataset",
+    "modelport.dataset_version",
+    "modelport.dataset_sha256",
+    "modelport.val_uri",
+    "modelport.code_sha256",
+    "modelport.submission_run_id",
+    "modelport.image",
+    "modelport.runtime_pip",
+)
+
+
+def clone_tags(
+    champion: Mapping[str, str], *, champion_version: str, run_id: str, spec_sha256: str
+) -> dict[str, str]:
+    """Version tags of a clone: the champion's lineage, the clone's own run and spec, state registered."""
+    tags = {k: champion[k] for k in CLONED_TAGS if k in champion}
+    tags.update(
+        {
+            "modelport.train_run_id": run_id,
+            "modelport.spec_sha256": spec_sha256,
+            "modelport.train_rayjob": f"clone-of-v{champion_version}",
+            "modelport.state": "registered",
+        }
+    )
+    return tags
+
+
+def clone_champion(args: argparse.Namespace) -> int:
+    """Register the champion's model files as a new version: same predictions, so the gate passes on merit.
+
+    The new version gets its own run holding `args.spec` (for example with auto_deploy off) and copies of
+    the champion's example, runtime_pip and drift baseline. Nothing is trained; the caller starts the gate.
+    """
+    from mlflow import MlflowClient
+
+    from modelport.spec import load_spec, spec_sha256
+
+    spec_path = Path(args.spec)
+    if load_spec(spec_path).name != args.model:
+        print(f"ops: {spec_path} is not a spec of {args.model}", file=sys.stderr)
+        return 1
+    # stdout carries only the version: MLflow prints run links there when a run ends
+    os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")
+    client = MlflowClient(credentials().get("MLFLOW_TRACKING_URI", "http://localhost:5000"))
+    champion = client.get_model_version_by_alias(args.model, "champion")
+    train_run = champion.tags["modelport.train_run_id"]
+    run_id = client.create_run(
+        client.get_run(train_run).info.experiment_id,
+        run_name=f"{args.model}-clone-of-v{champion.version}",
+        tags={"modelport.model": args.model},
+    ).info.run_id
+    with tempfile.TemporaryDirectory() as tmp:
+        spec_copy = Path(tmp) / "model.yaml"  # always spec/model.yaml, as training logs it
+        shutil.copyfile(spec_path, spec_copy)
+        client.log_artifact(run_id, str(spec_copy), "spec")
+        for artifact in ("example/input.parquet", "train/runtime_pip.json"):
+            local = client.download_artifacts(train_run, artifact, tmp)
+            client.log_artifact(run_id, local, artifact.split("/")[0])
+        baseline_file = Path(client.download_artifacts(train_run, "drift/baseline.json", tmp))
+        baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
+    tags = clone_tags(
+        champion.tags, champion_version=champion.version, run_id=run_id, spec_sha256=spec_sha256(spec_path)
+    )
+    # the server accepts a models:/<id> source only with that model_id, which the registry may not return
+    model_id = champion.model_id or champion.source.removeprefix("models:/")
+    version = client.create_model_version(
+        args.model, champion.source, run_id=run_id, tags=tags, model_id=model_id
+    )
+    client.log_dict(run_id, {**baseline, "version": version.version}, "drift/baseline.json")
+    client.set_terminated(run_id)
+    print(f"ops: {args.model} v{version.version} is a clone of champion v{champion.version}", file=sys.stderr)
+    print(version.version)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Dispatch a subcommand."""
     parser = argparse.ArgumentParser(description="modelport platform operations")
@@ -281,6 +363,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("promql")
     p.add_argument("--timeout", type=float, default=300)
     p.set_defaults(run=wait_metric)
+    p = sub.add_parser("clone-champion", help="register the champion's model files again as a new version")
+    p.add_argument("model")
+    p.add_argument("--spec", required=True, help="model.yaml of the new version (same name)")
+    p.set_defaults(run=clone_champion)
     args = parser.parse_args(argv)
     code: int = args.run(args)
     return code

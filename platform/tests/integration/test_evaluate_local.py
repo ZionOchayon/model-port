@@ -48,32 +48,44 @@ def registered(tmp_path, monkeypatch):
     booster.save_model(str(weights / "model.ubj"))
     uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     mlflow.set_tracking_uri(uri)
-    with mlflow.start_run():
-        logged = log_version(
-            spec=spec,
-            spec_path=model_dir / "model.yaml",
-            model_dir=model_dir,
-            weights_dir=weights,
-            example=val[features].head(5),
-            registered_model_name=spec.name,
-        )
+
+    def register():
+        with mlflow.start_run():
+            return log_version(
+                spec=spec,
+                spec_path=model_dir / "model.yaml",
+                model_dir=model_dir,
+                weights_dir=weights,
+                example=val[features].head(5),
+                registered_model_name=spec.name,
+            )
+
+    logged = register()
     registry = MlflowRegistry(uri, sleep=lambda s: None)
     report_run = registry.client.create_run(registry.client.create_experiment("modelport-eval")).info.run_id
-    yield {"spec": spec, "val": val, "uri": logged.model_uri, "registry": registry, "report_run": report_run}
+    yield {
+        "spec": spec,
+        "val": val,
+        "uri": logged.model_uri,
+        "registry": registry,
+        "report_run": report_run,
+        "register": register,
+    }
     mlflow.set_tracking_uri(None)
 
 
-def args(ctx):
+def args(ctx, *extra, version="1"):
     return evaluate.parse_args(
         [
             "--model",
             ctx["spec"].name,
             "--version",
-            "1",
+            version,
             "--val-uri",
             VAL_URI,
             "--report-run-id",
             ctx["report_run"],
+            *extra,
         ]
     )
 
@@ -94,7 +106,9 @@ def test_report_fields_complete(registered):
         "latency_ms_median",
         "latency_batch_size",
         "created_at",
+        "champion_latency_ms_median",
     }
+    assert report["champion_latency_ms_median"] is None  # timed alone without --champion-version
     assert (report["model"], report["version"], report["val_uri"], report["n_samples"]) == (
         ctx["spec"].name,
         "1",
@@ -115,14 +129,33 @@ def test_latency_repeats_used(registered, monkeypatch):
     calls = []
     original = evaluate.measure_latency
 
-    def spy(model, frame, *, batch_size, repeats, **kw):
-        calls.append((batch_size, repeats))
-        return original(model, frame, batch_size=batch_size, repeats=repeats, **kw)
+    def spy(models, frame, *, batch_size, repeats, **kw):
+        calls.append((len(models), batch_size, repeats))
+        return original(models, frame, batch_size=batch_size, repeats=repeats, **kw)
 
     monkeypatch.setattr(evaluate, "measure_latency", spy)
     assert evaluate.run(args(ctx), registry=ctx["registry"], read_val=lambda uri: ctx["val"]) == 0
     spec = ctx["spec"]
-    assert calls == [(spec.evaluation.latency_batch_size, spec.evaluation.latency_repeats)]
+    assert calls == [(1, spec.evaluation.latency_batch_size, spec.evaluation.latency_repeats)]
+
+
+def test_champion_timed_in_the_same_job(registered, monkeypatch):
+    ctx = registered
+    ctx["register"]()  # v2: the same model again, loaded next to v1 in one process
+    calls = []
+    original = evaluate.measure_latency
+
+    def spy(models, frame, **kw):
+        calls.append(len(models))
+        return original(models, frame, **kw)
+
+    monkeypatch.setattr(evaluate, "measure_latency", spy)
+    paired = args(ctx, "--champion-version", "1", version="2")
+    assert evaluate.run(paired, registry=ctx["registry"], read_val=lambda uri: ctx["val"]) == 0
+    report = ctx["registry"].read_json(ctx["report_run"], "gate/report.json")
+    assert calls == [2]
+    assert report["version"] == "2"
+    assert report["champion_latency_ms_median"] > 0
 
 
 def test_label_column_missing_exit_4(registered, capsys):

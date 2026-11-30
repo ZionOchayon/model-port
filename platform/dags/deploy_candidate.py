@@ -1,10 +1,11 @@
 """deploy_candidate: serve a candidate next to the champion, judge it, promote or roll back (FR-10, FR-11).
 
 Serve intent lives in registered-model tags; every change renders the whole RayService from the registry
-(pool `serve_config`, one writer at a time). The promote order keeps every request on a RUNNING app:
-traffic moves to the already-running candidate app first, the champion app is updated while it is idle,
-and the candidate app is removed only after the champion app runs the new version. A rolled-back canary is
-an outcome: the run succeeds and the reasons are stored on the version.
+(pool `serve_config`, one writer at a time). Every request stays on a RUNNING app: the candidate app starts
+at weight 0 and gets its canary share only once Serve reports it RUNNING; on promote, traffic moves to the
+already-running candidate app first, the champion app is updated while it is idle, and the candidate app is
+removed only after the champion app runs the new version. A rolled-back canary is an outcome: the run
+succeeds and the reasons are stored on the version.
 """
 
 import io
@@ -14,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pandas as pd
-from airflow.sdk import Param, dag, task
+from airflow.sdk import Param, PokeReturnValue, dag, task
 from airflow.sdk.exceptions import AirflowSkipException
 
 from modelport.clients.serve import ServeClient
@@ -66,10 +67,9 @@ def start_canary(
     checked: Mapping[str, Any],
     *,
     fault_error_rate: float,
-    now: datetime,
 ) -> dict[str, Any]:
-    """Serve the candidate with its share of traffic (all of it when there is no champion yet)."""
-    weight = float(checked["canary_weight"]) if checked["has_champion"] else 1.0
+    """Serve the candidate app at weight 0 beside the champion (all traffic when there is no champion yet)."""
+    weight = 0.0 if checked["has_champion"] else 1.0
     reg.set_model_tags(
         model,
         {
@@ -82,7 +82,44 @@ def start_canary(
     _log.info(
         "canary.started", model=model, version=version, weight=weight, fault_error_rate=fault_error_rate
     )
+    return {"apps": apps, "weight": weight}
+
+
+def open_canary(
+    reg: ServeRegistry,
+    k: KubeApi,
+    s: PlatformSettings,
+    model: str,
+    checked: Mapping[str, Any],
+    canary: Mapping[str, Any],
+    *,
+    now: datetime,
+) -> dict[str, Any]:
+    """Give the RUNNING candidate its canary share; the observation window starts now.
+
+    Returns the apps to wait for: none when nothing changed (a failed deploy keeps weight 0, a first model
+    already has all traffic).
+    """
+    if canary["deploy_failed"] or not checked["has_champion"]:
+        weight, apps = (0.0 if checked["has_champion"] else 1.0), []
+    else:
+        weight = float(checked["canary_weight"])
+        reg.set_model_tags(model, {Tag.SERVE_CANDIDATE_WEIGHT: str(weight)})
+        apps = dagkit.apply_serve_state(reg, k, s)
+        _log.info("canary.opened", model=model, weight=weight)
     return {"apps": apps, "started_at": now.isoformat(), "weight": weight}
+
+
+def weight_poke(
+    k: KubeApi, opened: Mapping[str, Any], canary: Mapping[str, Any], *, candidate_app: str
+) -> PokeReturnValue:
+    """Poke of wait_canary_weight; its XCom is the canary's outcome for the tasks after it.
+
+    A candidate that fails after it first ran is rolled back like one that never ran, not a failed DAG run.
+    """
+    if not opened["apps"]:
+        return PokeReturnValue(is_done=True, xcom_value=dict(canary))
+    return dagkit.rayservice_ready_poke(k, opened["apps"], tolerate=(candidate_app,))
 
 
 def canary_traffic(
@@ -211,7 +248,6 @@ def deploy_candidate() -> None:
             params["version"],
             checked,
             fault_error_rate=float(params["fault_error_rate"]),
-            now=datetime.now(UTC),
         )
 
     def ready(apps: list[str], tolerate: tuple[str, ...] = ()) -> Any:  # noqa: ANN401 - PokeReturnValue
@@ -220,6 +256,23 @@ def deploy_candidate() -> None:
     @task.sensor(task_id="wait_canary_ready", mode="reschedule", poke_interval=15, timeout=900)
     def wait_canary_task(started: dict[str, Any], params: Any = None) -> Any:  # noqa: ANN401
         return ready(started["apps"], tolerate=(apps_of(params["model"])["candidate"],))
+
+    @task(task_id="open_canary", pool=Pool.SERVE_CONFIG)
+    def open_task(checked: dict[str, Any], canary: dict[str, Any], params: Any = None) -> dict[str, Any]:  # noqa: ANN401
+        return open_canary(
+            dagkit.registry(),
+            dagkit.kube(),
+            dagkit.settings(),
+            params["model"],
+            checked,
+            canary,
+            now=datetime.now(UTC),
+        )
+
+    @task.sensor(task_id="wait_canary_weight", mode="reschedule", poke_interval=15, timeout=900)
+    def wait_weight_task(opened: dict[str, Any], canary: dict[str, Any], params: Any = None) -> Any:  # noqa: ANN401
+        candidate_app = apps_of(params["model"])["candidate"]
+        return weight_poke(dagkit.kube(), opened, canary, candidate_app=candidate_app)
 
     @task(task_id="canary_traffic")
     def traffic_task(
@@ -247,11 +300,11 @@ def deploy_candidate() -> None:
     @task.sensor(task_id="observe", mode="reschedule", poke_interval=30, timeout=3 * 3600)
     def observe_task(
         checked: dict[str, Any],
-        started: dict[str, Any],
+        opened: dict[str, Any],
         canary: dict[str, Any],
         params: Any = None,  # noqa: ANN401
     ) -> bool:
-        end = datetime.fromisoformat(started["started_at"]) + timedelta(
+        end = datetime.fromisoformat(opened["started_at"]) + timedelta(
             seconds=window_seconds(params, checked)
         )
         return bool(canary["deploy_failed"]) or datetime.now(UTC) >= end
@@ -310,10 +363,12 @@ def deploy_candidate() -> None:
     checked = check_task()
     started = start_task(checked)
     canary = wait_canary_task(started)
-    traffic = traffic_task(checked, canary)
-    observed = observe_task(checked, started, canary)
+    opened = open_task(checked, canary)
+    outcome = wait_weight_task(opened, canary)
+    traffic = traffic_task(checked, outcome)
+    observed = observe_task(checked, opened, outcome)
     traffic >> observed
-    verdict = judge_task(checked, canary)
+    verdict = judge_task(checked, outcome)
     observed >> verdict
     chosen = branch_task(verdict)
 

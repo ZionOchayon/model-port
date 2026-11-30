@@ -38,10 +38,28 @@ All notable changes to this project are documented here. The format follows
 - A Pushgateway in `monitoring` (`make up`), so job timings, gate and canary results and aliases reach
   Prometheus, and ServiceMonitors for MLflow, Airflow's statsd-exporter and MinIO (FR-14).
 
+### Changed
+
+- The gate times the champion in the new version's own evaluation job, call for call, when both use the
+  same `runtime.pip`, so cluster load cannot favour either one; `gate/report.json` gains
+  `champion_latency_ms_median` (FR-7).
+- The canary and zero-downtime drills register the champion's own model files as their new version
+  (`scripts/ops.py clone-champion`) instead of training one, so the gate passes at the model's own limits
+  and training noise can no longer stop a drill.
+
 ### Fixed
 
-- No request fails when a canary starts while the candidate's deployment is not available yet: the
-  router sends its share to the champion, as it does before Serve has built the candidate app.
+- No request fails when a canary starts: the candidate app starts at weight 0 and gets its share only
+  once Serve reports it running (`deploy_candidate` tasks `open_canary`, `wait_canary_weight`); a
+  candidate that fails in between is rolled back, not left serving.
+- Prometheus scrapes MLflow again: it now uses the Service name, which MLflow's `--allowed-hosts` accepts,
+  instead of the pod IP (HTTP 403).
+- `DagFailed` fires on a DAG's first failure too (the exporter creates the series at 1, which
+  `increase()` alone cannot see), and the Pipelines dashboard counts first runs and shows Airflow
+  durations in seconds.
+- A dataset version that the latest submission already trained on no longer starts a duplicate retrain.
+- Check V-07b reads the canary's reasons for a version that passed the gate and failed its canary, and
+  checks V-04 and V-05 read the version the submission trained, not a drill's clone.
 
 ## [0.2.0] - 2026-11-28
 

@@ -400,7 +400,10 @@ def _render_status(status: dict[str, Any]) -> None:
             row(
                 latency,
                 report["latency_ms_median"],
-                champion["latency_ms_median"] if champion else None,
+                # the gate's reference: the champion timed in this version's job, when it was
+                (report.get("champion_latency_ms_median") or champion["latency_ms_median"])
+                if champion
+                else None,
                 ".1f",
             )
     for run in status["airflow"]:

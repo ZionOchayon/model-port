@@ -138,7 +138,13 @@ spec:
             runbook_url: "https://github.com/ZionOchayon/model-port/blob/main/docs/runbook.md#canaryfailed"
 
         - alert: DagFailed
-          expr: sum by (dag_id) (increase(airflow_dagrun_failed_count[10m])) > 0
+          # the exporter creates a DAG's series at its first failure (count 1), which increase() cannot see:
+          # a series younger than the window counts in full
+          expr: |
+            sum by (dag_id) (
+              (airflow_dagrun_failed_count unless airflow_dagrun_failed_count offset 10m)
+              or increase(airflow_dagrun_failed_count[10m])
+            ) > 0
           for: 0m
           labels:
             severity: warning

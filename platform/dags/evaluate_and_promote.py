@@ -74,6 +74,8 @@ def prepare(conf: Mapping[str, Any], dag_run_id: str, registry: Registry, tmp: P
         "candidate_run": _eval_run(registry, model, version, val_uri, dag_run_id),
         "champion_run": _eval_run(registry, model, champion, val_uri, dag_run_id) if champion else None,
         "runtime_pip": runtime_pip,
+        # one process can load both versions only with the same packages; else each is timed in its own job
+        "paired_champion": champion if champion and runtime_pip[champion] == runtime_pip[version] else None,
         "cpus": spec.resources.batch.cpus_per_task,
         "auto_deploy": spec.serving.auto_deploy,
     }
@@ -90,8 +92,12 @@ def run_evaluation(
     runtime_pip: Sequence[str],
     cpus: float,
     dag_run_id: str,
+    paired_champion: str | None = None,
 ) -> None:
-    """Submit (or adopt) the evaluation job of one version, wait for it and push its timing."""
+    """Submit (or adopt) the evaluation job of one version, wait for it and push its timing.
+
+    `paired_champion` is also timed in the job, call for call with `version` (the gate's latency reference).
+    """
     key = f"v{version}-{hashlib.sha256(dag_run_id.encode()).hexdigest()[:8]}"
     submission_id = shared_job_id("eval", model, key)
     runtime_env: dict[str, Any] = {
@@ -109,6 +115,7 @@ def run_evaluation(
         entrypoint=(
             f"python -m modelport_platform.gate.evaluate --model {model} --version {version}"
             f" --val-uri {val_uri} --report-run-id {report_run}"
+            + (f" --champion-version {paired_champion}" if paired_champion else "")
         ),
         runtime_env=runtime_env,
         entrypoint_num_cpus=cpus,
@@ -183,7 +190,13 @@ def evaluate_and_promote() -> None:
         with tempfile.TemporaryDirectory() as tmp:
             return prepare(params, run_id, dagkit.registry(), Path(tmp))
 
-    def _evaluate(prepared: dict[str, Any], version: str | None, report_run: str | None, run_id: str) -> None:
+    def _evaluate(
+        prepared: dict[str, Any],
+        version: str | None,
+        report_run: str | None,
+        run_id: str,
+        paired_champion: str | None = None,
+    ) -> None:
         if version is None or report_run is None:
             raise AirflowSkipException("no champion to evaluate")
         run_evaluation(
@@ -196,12 +209,17 @@ def evaluate_and_promote() -> None:
             runtime_pip=prepared["runtime_pip"][version],
             cpus=prepared["cpus"],
             dag_run_id=run_id,
+            paired_champion=paired_champion,
         )
 
     @task(pool=Pool.SHARED_CLUSTER, execution_timeout=timedelta(seconds=EVAL_TIMEOUT_S))
     def evaluate_candidate(prepared: dict[str, Any], params: Any = None, run_id: Any = None) -> None:  # noqa: ANN401
         _evaluate(
-            {**prepared, "model": params["model"]}, prepared["version"], prepared["candidate_run"], run_id
+            {**prepared, "model": params["model"]},
+            prepared["version"],
+            prepared["candidate_run"],
+            run_id,
+            prepared["paired_champion"],
         )
 
     @task(pool=Pool.SHARED_CLUSTER, execution_timeout=timedelta(seconds=EVAL_TIMEOUT_S))

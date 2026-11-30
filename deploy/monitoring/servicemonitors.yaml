@@ -6,7 +6,12 @@ spec:
   namespaceSelector: { matchNames: [platform] }
   selector: { matchLabels: { app: mlflow } }
   endpoints:
-    - { port: http, path: /metrics, interval: 30s } # mlflow server --expose-prometheus
+    - port: http
+      path: /metrics # mlflow server --expose-prometheus
+      interval: 30s
+      # scrape the Service name: MLflow's --allowed-hosts rejects a pod-IP Host header with 403 (one replica)
+      relabelings:
+        - { targetLabel: __address__, replacement: "mlflow.platform.svc:5000" }
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor

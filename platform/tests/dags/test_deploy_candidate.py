@@ -90,11 +90,13 @@ def state(config):
     return version("champion"), version("candidate"), router["candidate_weight"]
 
 
-def start(reg, kube, fault=0.0):
+def start(reg, kube, fault=0.0, deploy_failed=None):
+    """Both phases of the canary start: the candidate app at weight 0, then its share once it runs."""
     checked = dag_module.check_candidate(reg, MODEL, "2")
-    return checked, dag_module.start_canary(
-        reg, kube, SETTINGS, MODEL, "2", checked, fault_error_rate=fault, now=NOW
-    )
+    started = dag_module.start_canary(reg, kube, SETTINGS, MODEL, "2", checked, fault_error_rate=fault)
+    canary = {"deploy_failed": deploy_failed}
+    opened = dag_module.open_canary(reg, kube, SETTINGS, MODEL, checked, canary, now=NOW)
+    return checked, started, opened
 
 
 def test_check_candidate_skips_a_version_that_is_not_the_candidate():
@@ -110,26 +112,55 @@ def test_check_candidate_skips_a_version_that_is_not_the_candidate():
     }
 
 
-def test_start_canary_sets_serve_tags():
+def test_canary_starts_at_weight_zero_then_gets_its_share():
+    # no request reaches the candidate app before Serve reports it RUNNING
     reg, kube = registry(), Kube()
-    _, started = start(reg, kube, fault=0.5)
+    _, started, opened = start(reg, kube, fault=0.5)
+    apps = [MODEL, f"{MODEL}--champion", f"{MODEL}--candidate"]
+    assert started == {"apps": apps, "weight": 0.0}
+    assert opened == {"apps": apps, "started_at": NOW.isoformat(), "weight": 0.1}
+    assert [state(c) for c in kube.configs] == [("1", "2", 0.0), ("1", "2", 0.1)]
     assert reg.model_tags(MODEL)[Tag.SERVE_CANDIDATE_VERSION] == "2"
     assert reg.model_tags(MODEL)[Tag.SERVE_CANDIDATE_WEIGHT] == "0.1"
     assert reg.model_tags(MODEL)[Tag.SERVE_FAULT_ERROR_RATE] == "0.5"
-    assert started == {
-        "apps": [MODEL, f"{MODEL}--champion", f"{MODEL}--candidate"],
-        "started_at": NOW.isoformat(),
-        "weight": 0.1,
-    }
-    assert state(kube.configs[-1]) == ("1", "2", 0.1)
+
+
+def test_failed_candidate_never_gets_traffic():
+    reg, kube = registry(), Kube()
+    _, _, opened = start(reg, kube, deploy_failed="covertype-classifier--candidate DEPLOY_FAILED: x")
+    assert opened == {"apps": [], "started_at": NOW.isoformat(), "weight": 0.0}
+    assert [state(c) for c in kube.configs] == [("1", "2", 0.0)]
 
 
 def test_first_model_weight_one():
+    # no champion to protect: the candidate takes everything from the first phase
     reg, kube = registry(champion=False), Kube()
-    checked, started = start(reg, kube)
+    checked, started, opened = start(reg, kube)
     assert checked["has_champion"] is False
-    assert started["weight"] == 1.0
-    assert state(kube.configs[-1]) == (None, "2", 1.0)
+    assert (started["weight"], opened["weight"], opened["apps"]) == (1.0, 1.0, [])
+    assert [state(c) for c in kube.configs] == [(None, "2", 1.0)]
+
+
+def test_canary_window_starts_after_the_weight_is_set():
+    order = ["wait_canary_ready", "open_canary", "wait_canary_weight"]
+    for before, after in itertools.pairwise(order):
+        assert after in dag_module.DAG.get_task(before).downstream_task_ids, (before, after)
+    weight = dag_module.DAG.get_task("wait_canary_weight").downstream_task_ids
+    assert {"canary_traffic", "observe", "judge"} <= weight
+
+
+def test_candidate_failing_after_it_ran_is_rolled_back_not_a_failed_run(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        dagkit, "rayservice_ready_poke", lambda k, apps, tolerate: calls.append((apps, tolerate)) or "poke"
+    )
+    opened = {"apps": ["a", "a--candidate"], "started_at": NOW.isoformat(), "weight": 0.1}
+    poke = dag_module.weight_poke(None, opened, {"deploy_failed": None}, candidate_app="a--candidate")
+    assert (poke, calls) == ("poke", [(["a", "a--candidate"], ("a--candidate",))])
+    # nothing was changed: the first phase's outcome passes through
+    unchanged = {"apps": [], "started_at": NOW.isoformat(), "weight": 0.0}
+    done = dag_module.weight_poke(None, unchanged, {"deploy_failed": "x"}, candidate_app="a--candidate")
+    assert (done.is_done, done.xcom_value) == (True, {"deploy_failed": "x"})
 
 
 class Query:
@@ -210,7 +241,8 @@ def test_promote_path_order():
     dag_module.apply_now(reg, kube, SETTINGS)
     dagkit.clear_serve_candidate(reg, kube, SETTINGS, MODEL)
     assert [state(c) for c in kube.configs] == [
-        ("1", "2", 0.1),  # canary beside the champion
+        ("1", "2", 0.0),  # candidate app beside the champion, no traffic until it runs
+        ("1", "2", 0.1),  # canary share
         ("1", "2", 1.0),  # all traffic to the running candidate app; the champion app idles
         ("2", "2", 1.0),  # the idle champion app now runs v2
         ("2", None, 0.0),  # candidate app removed; traffic back on the champion app
