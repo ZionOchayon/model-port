@@ -82,3 +82,27 @@ def test_example_image_model_trains_with_ddp_and_checkpoints(local_ray, tmp_path
     assert result.metrics["train_rows"] == ROWS // 2  # each of the two workers saw half the rows
     with result.checkpoint.as_directory() as d:
         assert {p.name for p in Path(d).iterdir()} >= {"model.pt", "meta.json"}
+        saved = torch.load(Path(d) / "model.pt", weights_only=True, map_location="cpu")
+    assert_batchnorm_matches_weights(saved, fashion_like_table(ROWS))
+
+
+def assert_batchnorm_matches_weights(saved, table: pd.DataFrame) -> None:
+    """The saved BatchNorm running statistics are those of the saved weights over the training rows.
+
+    Eval mode (the gate and serving) uses them; stale ones make a well-trained net predict badly.
+    """
+    from modelport.loader import instantiate
+    from modelport.spec import load_spec
+
+    model = instantiate(MODEL_DIR, load_spec(MODEL_DIR / "model.fashion.yaml"))
+    model.load(None)
+    model.net.load_state_dict(saved)
+    batches = [model.preprocess(table.iloc[i : i + 50]) for i in range(0, len(table), 50)]
+    torch.optim.swa_utils.update_bn(batches, model.net)
+    recomputed = model.net.state_dict()
+    for name, value in saved.items():
+        # Early layers only: each worker recalibrates on its own half of the rows, and in layer4 (1x1 maps
+        # at 32 px) that half is ~300 values per channel, too noisy to compare; early maps have thousands.
+        if name.startswith(("bn1.", "layer1.")) and name.endswith(("running_mean", "running_var")):
+            scale = recomputed[name].abs().max().item()
+            assert torch.allclose(value, recomputed[name], atol=0.05 * scale), name

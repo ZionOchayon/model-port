@@ -79,6 +79,12 @@ class ImageClassifier(BaseModel):
                 optimizer.step()
                 losses.append(loss.item())
                 rows += len(y)
+            if epoch == config.epochs - 1:
+                # BatchNorm's running averages lag the weights; recompute them for the weights we save,
+                # or eval mode (the gate, serving) sees mis-scaled activations. Every rank runs it, so the
+                # shards stay in step; on self.net, not the DDP wrapper, so no buffer broadcast.
+                batches = shard.iter_batches(batch_size=config.batch_size, batch_format="pandas")
+                torch.optim.swa_utils.update_bn((self.preprocess(b) for b in batches), self.net)
             loss_mean = float(np.mean(losses)) if losses else 0.0
             metrics = {"epoch": epoch, "loss": loss_mean, "train_rows": rows, "resumed_from": start}
             if modelport.training.world_rank() == 0:
