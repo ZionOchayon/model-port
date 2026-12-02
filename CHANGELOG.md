@@ -55,9 +55,14 @@ All notable changes to this project are documented here. The format follows
 - The canary and zero-downtime drills register the champion's own model files as their new version
   (`scripts/ops.py clone-champion`) instead of training one, so the gate passes at the model's own limits
   and training noise can no longer stop a drill.
+- The EuroSAT image classifier (`examples/models/image-classifier/model.yaml`) trains for 10 epochs
+  instead of 5; the gate's bar is unchanged.
 
 ### Fixed
 
+- The image classifier recomputes its BatchNorm statistics for the final weights before saving them, so
+  eval mode (the gate and serving) no longer sees mis-scaled activations: a well-trained EuroSAT model
+  had scored F1 0.355 in eval mode against 0.745 with recomputed statistics.
 - `make ui` prints the Grafana login again on the full profile (a broken line continuation hid it).
 - No request fails when a canary starts: the candidate app starts at weight 0 and gets its share only
   once Serve reports it running (`deploy_candidate` tasks `open_canary`, `wait_canary_weight`); a
