@@ -1,6 +1,6 @@
 # Drift
 
-A served model keeps answering even when the data it sees no longer looks like the data it was trained on. modelport watches for that in two layers and raises an alert. It never retrains a model by itself: the alert goes to the data scientist, who decides (FR-16).
+A served model keeps answering even when the data it sees no longer looks like the data it was trained on. modelport watches for that in two layers and raises an alert. It never retrains a model by itself: the alert goes to the data scientist, who decides.
 
 | Layer | What it compares                                                                        | How often                                        | Alert                                                    |
 | ----- | --------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |

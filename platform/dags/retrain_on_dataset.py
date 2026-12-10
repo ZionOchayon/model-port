@@ -1,4 +1,4 @@
-"""retrain_on_dataset: when a dataset gets a new version, start training for every subscribed model (FR-8).
+"""retrain_on_dataset: when a dataset gets a new version, start training for every subscribed model.
 
 A model subscribes through its registered-model tags (`modelport.dataset`, `modelport.auto_retrain`), which
 `modelport submit` sets; it retrains with its latest submission and spec file.

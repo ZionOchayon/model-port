@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FR-5 drill: kill a Ray Train worker after epoch 0's checkpoint is registered; training must resume, not restart.
+# Worker failure drill: kill a Ray Train worker after epoch 0's checkpoint is registered; training must resume, not restart.
 # Usage: bench/drills/kill_worker.sh [MODEL]   (needs make up and make ui; checked by verify.py --checks V-05d)
 set -euo pipefail
 MODEL=${1:-fashion-classifier}

@@ -1,4 +1,4 @@
-"""Documentation coverage: every item of the coverage table has a doc entry at the given stage.
+"""Documentation coverage: every command, DAG, Helm file and other item below is documented at the stage.
 
 Usage: uv run python scripts/check_docs.py [--stage v0.1|v0.2|v0.3]   (default: the latest released stage)
 Exit 0 when everything is documented, 1 listing each missing item. A name counts only inside code text
@@ -19,7 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = ("v0.1", "v0.2", "v0.3")
 
-# items whose stage is fixed by the coverage table; everything else is checked as it exists now
+# items whose stage is fixed here; everything else is checked as it exists now
 COMMANDS = {"v0.1": ["validate", "submit", "status"], "v0.2": ["promote", "rollback", "predict"]}
 DAGS = {
     "v0.1": {

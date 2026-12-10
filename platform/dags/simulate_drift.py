@@ -1,4 +1,4 @@
-"""simulate_drift: the drift demo; send deliberately drifted requests to a champion, then check drift (FR-16).
+"""simulate_drift: the drift demo; send deliberately drifted requests to a champion, then check drift.
 
 Run it by hand. It takes `rows` rows of the champion's validation set, perturbs them (`brightness`, `noise`
 or `invert` for an image model, `shift_feature` for a tabular one), sends them to the model's endpoint at

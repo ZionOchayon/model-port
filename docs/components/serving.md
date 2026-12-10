@@ -1,6 +1,6 @@
 # Serving: one RayService for every model
 
-Every model with a champion is served by one RayService, `modelport-serve`, in namespace `ray`. Airflow is its only writer: each change renders the whole Serve config from the registry and applies it, so the same registry state always gives the same config (FR-9).
+Every model with a champion is served by one RayService, `modelport-serve`, in namespace `ray`. Airflow is its only writer: each change renders the whole Serve config from the registry and applies it, so the same registry state always gives the same config.
 
 ## Topology
 

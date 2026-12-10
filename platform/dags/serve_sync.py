@@ -1,4 +1,4 @@
-"""serve_sync: manual promote and rollback with the zero-downtime swap (FR-10).
+"""serve_sync: manual promote and rollback with the zero-downtime swap.
 
 `modelport promote` and `modelport rollback` start it. The target version is first served as a second
 app with no traffic, then gets all of it; the champion app is updated while idle; the second app is

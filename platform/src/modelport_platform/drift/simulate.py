@@ -1,4 +1,4 @@
-"""Deliberately drifted input for the drift demo (`simulate_drift`, FR-16).
+"""Deliberately drifted input for the drift demo (`simulate_drift`).
 
 Images (a model with exactly one binary input) are decoded, changed and written back as PNG; tabular models
 get one numeric feature shifted by three standard deviations.

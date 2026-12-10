@@ -1,4 +1,4 @@
-"""batch_inference: score a day's input for every champion on the shared RayCluster (FR-12).
+"""batch_inference: score a day's input for every champion on the shared RayCluster.
 
 `plan` locks each champion's version, so a promotion while the run is in progress does not change what
 the run scores. Each job overwrites its output folder and then writes `_SUCCESS.json`: rerunning a day

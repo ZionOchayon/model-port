@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create every modelport Secret once, with random values (NFR-4). An existing Secret is never changed,
+# Create every modelport Secret once, with random values. An existing Secret is never changed,
 # so running this twice is a no-op. Nothing secret is stored in the repo, images or Helm values.
 set -euo pipefail
 k="kubectl --context kind-modelport"

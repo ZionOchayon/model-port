@@ -61,6 +61,12 @@ jobs:
       - name: "Hygiene: banned phrases"
         run: if grep -niE 'production[- ](grade|ready)|enterprise[- ]grade|scales to' README.md; then exit 1; fi
 
+      - name: "Hygiene: commit emails are GitHub noreply"
+        run: if git log --format='%ae%n%ce' | sort -u | grep -vE '(@users\.noreply\.github\.com|^noreply@github\.com)$'; then exit 1; fi
+
+      - name: "Hygiene: no internal requirement IDs"
+        run: if git grep -nE '\bN?FR-[0-9]+'; then exit 1; fi
+
       - name: Sync
         run: uv sync --all-packages --group dev
 
@@ -122,7 +128,7 @@ jobs:
           uv run python scripts/extract_rules.py deploy/monitoring/prometheus-rules.yaml deploy/monitoring/.rules.generated.yaml
           docker run --rm -v "$PWD/deploy/monitoring:/w" -w /w --entrypoint promtool "$PROMETHEUS_IMAGE" check rules .rules.generated.yaml
 
-      - name: promtool rules tests (FR-17)
+      - name: promtool rules tests
         if: hashFiles('deploy/monitoring/rules-tests.yaml') != ''
         run: make rules-test
 
@@ -179,10 +185,10 @@ jobs:
         if: steps.minio-cache.outputs.cache-hit == 'true'
         run: docker load -i "$RUNNER_TEMP/minio-image.tar"
 
-      - name: Up (FR-1)
+      - name: Up
         run: make up PROFILE=smoke
 
-      - name: ServiceMonitors (FR-14)
+      - name: ServiceMonitors
         run: kubectl --context kind-modelport get servicemonitor -n monitoring pushgateway airflow-statsd mlflow minio
 
       - name: Save MinIO image for the cache
@@ -219,7 +225,7 @@ jobs:
         run: make down
 
   nfr3:
-    # NFR-3: `make up` within 15 minutes on a machine that already has the images.
+    # Target: `make up` within 15 minutes on a machine that already has the images.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: [static]
     runs-on: ubuntu-24.04
@@ -241,7 +247,7 @@ jobs:
           make up PROFILE=smoke
           elapsed=$(( $(date +%s) - start ))
           echo "make up took ${elapsed}s"
-          echo "NFR-3 make up seconds: ${elapsed}" >> "$GITHUB_STEP_SUMMARY"
+          echo "make up seconds: ${elapsed}" >> "$GITHUB_STEP_SUMMARY"
           test "$elapsed" -le 900
       - name: Second up on the running stack is a no-op
         run: make up PROFILE=smoke

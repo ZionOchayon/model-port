@@ -32,7 +32,7 @@ demo: ## Onboard both example models end to end, then inject drift
 verify: ## Check what make demo left behind from its artifacts (MLflow, RayJob state, S3, Prometheus)
 	@bash scripts/ui.sh < /dev/null > /dev/null && set -a && . .modelport/credentials.env && set +a && uv run python scripts/verify.py --profile $(PROFILE) --model $(MODEL) --demo --wait-alert-until-minutes 20
 
-bench: ## FR-13 measurements and failure drills; updates docs/results and README (REPS=5)
+bench: ## Ray pattern measurements and failure drills; updates docs/results and README (REPS=5)
 	@bash scripts/ui.sh && set -a && . .modelport/credentials.env && set +a && uv run python bench/bench.py --reps $(REPS)
 
 metrics-check: ## Every Prometheus target is up and every catalogue metric has data

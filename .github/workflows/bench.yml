@@ -1,6 +1,6 @@
 name: bench
 
-# `make bench` (FR-13, NFR-5) on one GitHub-hosted runner. Manual only. Results are uploaded as an
+# `make bench` on one GitHub-hosted runner. Manual only. Results are uploaded as an
 # artifact and committed by hand, so every README number comes from this script on a stated host.
 on:
   push:

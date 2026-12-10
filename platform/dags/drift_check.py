@@ -1,4 +1,4 @@
-"""drift_check: daily PSI of each champion's live traffic against its training baseline (FR-16).
+"""drift_check: daily PSI of each champion's live traffic against its training baseline.
 
 Reads the inference logs of the last `window_hours` up to `end`, computes PSI per feature for the champion's
 version and pushes it to the Pushgateway with the model's thresholds. A model with too few logged rows

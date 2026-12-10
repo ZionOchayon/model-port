@@ -1,4 +1,4 @@
-"""The FR-13 table from the newest `docs/results/raw/bench-*.csv`: `docs/results/table.md`, README block.
+"""The bench table from the newest `docs/results/raw/bench-*.csv`: `docs/results/table.md`, README block.
 
 Usage: `python bench/summarize.py` (write) or `python bench/summarize.py --check README.md` (exit 1 when
 either file differs from what the newest CSV gives; CI and V-13 run this).
@@ -81,13 +81,13 @@ def expected(root: Path, readme_text: str) -> tuple[str, str]:
         block = table(rows, f"docs/results/raw/{raw[-1].name}")
     else:
         page = block = PLACEHOLDER
-    header = "# Bench results (FR-13)\n\nMethod: [docs/components/bench.md](../components/bench.md).\n\n"
+    header = "# Bench results\n\nMethod: [docs/components/bench.md](../components/bench.md).\n\n"
     return f"{header}{page}\n", replace_block(readme_text, block)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Write (or with --check, compare) the table and the README block."""
-    parser = argparse.ArgumentParser(description="FR-13 table and README block from the newest bench CSV")
+    parser = argparse.ArgumentParser(description="Bench table and README block from the newest bench CSV")
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--check", type=Path, metavar="README", help="compare instead of writing")
     args = parser.parse_args(argv)

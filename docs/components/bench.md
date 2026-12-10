@@ -1,6 +1,6 @@
 # Bench: RayJob per job against the shared cluster
 
-`make bench` (FR-13) measures one batch job run in two ways, then runs the three failure drills once each.
+`make bench` measures one batch job run in two ways, then runs the three failure drills once each.
 The README table and `docs/results/` come only from this script.
 
 ## What is measured

@@ -1,4 +1,4 @@
-"""ingest_dataset: watch s3://incoming/<dataset>/, check each file, then version it or quarantine it (FR-8).
+"""ingest_dataset: watch s3://incoming/<dataset>/, check each file, then version it or quarantine it.
 
 The S3 sensor is deferrable, so waiting holds no worker slot. A new version emits an Asset event through the
 alias `modelport-datasets`, which schedules `retrain_on_dataset`.

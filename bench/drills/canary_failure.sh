@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FR-10 drill: a version that passed the gate fails half its live requests during the canary; it must be
+# Canary failure drill: a version that passed the gate fails half its live requests during the canary; it must be
 # rolled back and rejected while the champion keeps serving.
 # Usage: bench/drills/canary_failure.sh [MODEL]   (needs make up, make ui and a served champion;
 # checked by verify.py --checks V-10)

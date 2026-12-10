@@ -5,7 +5,7 @@
 
 ## Context
 
-modelport is built by an implementation agent that sees only this repository. Decisions made during design must be readable later, with their reasons, so they are not reopened by accident.
+Decisions made during design must be readable later, with their reasons, so they are not reopened by accident.
 
 ## Decision
 

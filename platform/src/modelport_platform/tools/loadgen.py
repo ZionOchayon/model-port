@@ -7,7 +7,7 @@ burst to make up missed slots. Every outcome is counted by HTTP status (`conn` f
         [--out results.json] [--serve-url URL]
 
 runs from a workstation through `make ui`, encodes the rows with the champion's signature, prints the
-totals as JSON, and exits 1 when any request failed (FR-11).
+totals as JSON, and exits 1 when any request failed.
 """
 
 import argparse

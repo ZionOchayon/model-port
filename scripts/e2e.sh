@@ -14,7 +14,7 @@ group make ui
 set -a; . .modelport/credentials.env; set +a
 mkdir -p .data
 
-# ---- v0.1: ingest (FR-8), train (FR-4, FR-5, FR-6), gate (FR-7) ----
+# ---- v0.1: ingest, train, gate ----
 group uv run python examples/datasets/prepare.py --dataset fashion-mnist --rows 6000 --upload
 group uv run python examples/datasets/prepare.py --dataset fashion-mnist --corrupt --upload
 group ops wait-dataset fashion-mnist 1 --timeout 900
@@ -32,7 +32,7 @@ group ops wait-dag-run evaluate_and_promote evaluate__fashion-classifier__v3 --s
 group bash bench/drills/kill_worker.sh fashion-classifier
 checks=V-01,V-02,V-04,V-05,V-05d,V-06,V-07a,V-07b,V-08
 
-# ---- v0.2: serving (FR-9, FR-10, FR-11) ----
+# ---- v0.2: serving ----
 if [[ $STAGE != v0.1 ]]; then
   TAB=examples/models/covertype-classifier
   # whether the retrain (v3) and the kill-worker version (v4) pass the gate is training noise on the smoke data,
@@ -65,7 +65,7 @@ if [[ $STAGE != v0.1 ]]; then
   checks=$checks,V-09,V-10,V-11,V-12
 fi
 
-# ---- v0.3: monitoring (FR-14), drift and alerts (FR-16) ----
+# ---- v0.3: monitoring, drift and alerts ----
 if [[ $STAGE == v0.3 ]]; then
   # the drills' traffic is in the inference logs; the samples count is pushed either way
   group ops trigger drift_check "ci_drift_${GITHUB_RUN_ID:-local}" --wait --timeout 900

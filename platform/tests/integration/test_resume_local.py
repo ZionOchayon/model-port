@@ -1,4 +1,4 @@
-"""A rerun with the same run name resumes from the last checkpoint instead of starting over (FR-5)."""
+"""A rerun with the same run name resumes from the last checkpoint instead of starting over."""
 
 import pytest
 

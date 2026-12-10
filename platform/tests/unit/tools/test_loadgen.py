@@ -128,7 +128,7 @@ def test_main_writes_result_and_exit_code(tmp_path):
     assert result["failed"] == 0
     assert result["sent"] >= 1  # pacing is tested with a fake clock above
     services, rows = champion_services(Steady(fail_first=1))
-    assert main(argv, services=services) == 1  # any failed request fails the run (FR-11)
+    assert main(argv, services=services) == 1  # any failed request fails the run
 
 
 def test_main_without_champion_exits_with_the_error_code(capsys):

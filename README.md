@@ -2,13 +2,15 @@
 
 [![CI](https://github.com/ZionOchayon/model-port/actions/workflows/ci.yml/badge.svg)](https://github.com/ZionOchayon/model-port/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A data scientist puts a model into production with one command, on a local Kubernetes cluster.
+**A data scientist puts a model into production with one command, on a local Kubernetes cluster.**
 
 modelport is an open-source ML platform on kind: distributed training on Ray, dataset versioning with quality checks, an evaluation gate, online serving with a canary and zero-downtime promotion, daily batch inference, and drift detection with dashboards and alerts, all driven by `modelport submit`. See [Scope](#scope-of-v03).
 
 ## Quickstart
 
 You need Docker with 16 GB of memory for the engine and [uv](https://docs.astral.sh/uv/). kind, kubectl and Helm come with the dev toolbox (or install them with `scripts/install-tools.sh` on Linux).
+
+Tested on Ubuntu 24.04 (CI, every push) and on Windows 11 with Docker Desktop through the toolbox (smoke profile). macOS: untested.
 
 ```bash
 # 1. bring the platform up (once; the first run builds the images)
@@ -108,6 +110,16 @@ kind cluster "modelport"
 - **Three Ray patterns** (below): a RayJob per training run, jobs on the shared cluster for evaluation and batch, and a RayService for online serving.
 - **MLflow is the registry and the source of truth** for versions, lineage tags, aliases and gate reports; MinIO holds datasets, checkpoints and artifacts.
 
+```text
+sdk/        the modelport CLI and the BaseModel SDK a data scientist uses
+platform/   Airflow DAGs and the training, gate, serving, batch and drift code they run on Ray
+deploy/     kind config, Helm values, manifests, images and monitoring rules and dashboards
+examples/   two example models and the script that downloads the public datasets
+bench/      make bench and the failure drills
+scripts/    make targets: up, down, verify, demo, checks
+docs/       component guides, ADRs, runbook and bench results
+```
+
 How it is installed, key by key: [infrastructure](docs/components/infrastructure.md). Architecture decisions: [docs/adr/](docs/adr/README.md). When something goes wrong: [runbook](docs/runbook.md).
 
 ## Ray patterns
@@ -155,7 +167,7 @@ Prometheus scrapes Ray, KubeRay, Serve, Airflow, MLflow, MinIO and Kubernetes; D
 
 Alerts: `ModelDriftWarning`, `ModelDriftCritical` (batch and live), `ServeErrorRate`, `ServeLatencyP95`, `CanaryFailed`, `DagFailed` and `RayJobStuck`. Drift thresholds and latency limits come from each model's `model.yaml`. Details: [monitoring](docs/components/monitoring.md), [drift](docs/components/drift.md), [alerts](docs/components/alerts.md), [runbook](docs/runbook.md#alerts).
 
-## Known gaps
+## Limits
 
 modelport is a development environment, not a production platform:
 
@@ -165,6 +177,12 @@ modelport is a development environment, not a production platform:
 - CPU only; no GPU in CI.
 
 How it would move to Amazon EKS and scale, phase by phase (a plan, not yet run): [path to production](docs/path-to-production.md).
+
+## Status
+
+- Released: v0.1 (ingest, training, gate) and v0.2 (serving, canary, promotion and rollback, batch). See [CHANGELOG](CHANGELOG.md).
+- Done, not yet released: v0.3 (metrics, dashboards, drift detection, alerts, `make demo`), run end to end in CI.
+- Next: a full measurement run on the full profile, and the v0.3 release with its results.
 
 ## Versions
 

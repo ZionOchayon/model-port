@@ -1,6 +1,6 @@
 # Monitoring
 
-`make up` installs kube-prometheus-stack in the `monitoring` namespace. One Prometheus scrapes every part of the platform, and the platform's own jobs push what has no long-running process to scrape. On the full profile, four Grafana dashboards and Alertmanager come with it (FR-14, FR-15).
+`make up` installs kube-prometheus-stack in the `monitoring` namespace. One Prometheus scrapes every part of the platform, and the platform's own jobs push what has no long-running process to scrape. On the full profile, four Grafana dashboards and Alertmanager come with it.
 
 | Profile | Prometheus | Grafana, Alertmanager | Retention     |
 | ------- | ---------- | --------------------- | ------------- |

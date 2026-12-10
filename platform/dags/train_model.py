@@ -1,4 +1,4 @@
-"""train_model: train one submission as a RayJob on its own Ray cluster and register the version (FR-4).
+"""train_model: train one submission as a RayJob on its own Ray cluster and register the version.
 
 The RayJob runs `modelport_platform.train.entrypoint` with the submitted code as its working_dir; the
 entrypoint registers the version, and `record_version` checks that it did.

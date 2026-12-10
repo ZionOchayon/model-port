@@ -1,4 +1,4 @@
-"""deploy_candidate: serve a candidate next to the champion, judge it, promote or roll back (FR-10, FR-11).
+"""deploy_candidate: serve a candidate next to the champion, judge it, promote or roll back.
 
 Serve intent lives in registered-model tags; every change renders the whole RayService from the registry
 (pool `serve_config`, one writer at a time). Every request stays on a RUNNING app: the candidate app starts
@@ -228,7 +228,7 @@ def window_seconds(params: Mapping[str, Any], checked: Mapping[str, Any]) -> int
         "version": Param(type="string", pattern=r"^[0-9]+$"),
         "observation_minutes": Param(None, type=["null", "integer"], minimum=1, maximum=120),
         "synthetic_traffic": Param(None, type=["null", "boolean"]),
-        "fault_error_rate": Param(0.0, type="number", minimum=0, maximum=1),  # drill only (FR-10)
+        "fault_error_rate": Param(0.0, type="number", minimum=0, maximum=1),  # drill only
     },
 )
 def deploy_candidate() -> None:

@@ -1,6 +1,6 @@
 # Canary, promotion and rollback
 
-A version that passed the gate does not replace the champion at once. It is served beside the champion with a share of live traffic, judged on its live errors and latency, then promoted with zero downtime or rolled back and rejected with its reasons (FR-10, FR-11). Two DAGs change what is served, and both use the same swap.
+A version that passed the gate does not replace the champion at once. It is served beside the champion with a share of live traffic, judged on its live errors and latency, then promoted with zero downtime or rolled back and rejected with its reasons. Two DAGs change what is served, and both use the same swap.
 
 ## DAG `deploy_candidate`
 

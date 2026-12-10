@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FR-11 drill: promote a new version through deploy_candidate while constant load runs; no request may fail.
+# Zero-downtime drill: promote a new version through deploy_candidate while constant load runs; no request may fail.
 # Usage: bench/drills/zero_downtime.sh [MODEL]   (needs make up, make ui and a served champion;
 # checked by verify.py --checks V-11)
 set -euo pipefail

@@ -1,4 +1,4 @@
-"""evaluate_and_promote: evaluate a new version and the champion on the same validation set, then gate (FR-7).
+"""evaluate_and_promote: evaluate a new version and the champion on the same validation set, then gate.
 
 Both evaluations run on the shared RayCluster. A rejection is an outcome, not a failure: the run succeeds
 and the reasons are stored on the version.

@@ -1,4 +1,4 @@
-# Bench results (FR-13)
+# Bench results
 
 Method: [docs/components/bench.md](../components/bench.md).
 

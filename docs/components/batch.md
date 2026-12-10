@@ -1,6 +1,6 @@
 # Batch inference
 
-Once a day, every model with a champion scores that day's input on the shared Ray cluster `modelport-shared` (FR-12). A rerun replaces the day's predictions and never duplicates them.
+Once a day, every model with a champion scores that day's input on the shared Ray cluster `modelport-shared`. A rerun replaces the day's predictions and never duplicates them.
 
 ## DAG `batch_inference`
 

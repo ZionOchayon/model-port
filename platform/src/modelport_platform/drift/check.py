@@ -1,4 +1,4 @@
-"""Daily drift: PSI of the champion's logged traffic against its baseline, per feature (FR-16).
+"""Daily drift: PSI of the champion's logged traffic against its baseline, per feature.
 
 `load_inference_logs` reads the inference log files of a time window; `compute_drift` is pure and takes the
 rows, so the same check runs on any frame.

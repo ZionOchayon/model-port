@@ -14,8 +14,8 @@ All notable changes to this project are documented here. The format follows
 - Documentation for v0.3: component guides for drift (the two layers, PSI, thresholds, `drift_check`,
   `simulate_drift`), monitoring (sources, the metric catalogue, the dashboards panel by panel,
   `make metrics-check`) and alerts (each rule, its threshold source and runbook link); the README gains
-  Monitoring and Related project sections and the v0.3 scope (FR-15, FR-16, NFR-7).
-- `make demo` (FR-1, FR-16): uploads the three datasets, onboards both example models from their default
+  Monitoring and Related project sections and the v0.3 scope.
+- `make demo`: uploads the three datasets, onboards both example models from their default
   `model.yaml`, runs one batch day, then runs `simulate_drift` and prints the Grafana dashboards. `make
   verify` now checks what the demo leaves behind (`verify.py --demo`: V-01, V-02, V-04, V-05, V-06, V-07a,
   V-14, V-16, and V-15 on the full profile); the CI flow keeps its own, longer list.
@@ -24,37 +24,40 @@ All notable changes to this project are documented here. The format follows
   (`ModelDriftCritical` fires within 20 minutes of `simulate_drift`, and is in Alertmanager on the full
   profile; `verify.py --wait-alert-until-minutes`). The CI end-to-end flow now runs the v0.3 stage, and
   `make ui` also forwards Grafana (`localhost:3000`) and Alertmanager (`localhost:9093`) when they run.
-- `make metrics-check` (FR-14, check V-14): every Prometheus target is up, every required scrape pool has
+- `make metrics-check` (check V-14): every Prometheus target is up, every required scrape pool has
   a target, and Ray, KubeRay, Serve, the models, Airflow, drift, the lifecycle pushes and Kubernetes all
   have data. The CI end-to-end flow runs it after a deliberately failing DAG run.
 - Airflow DAG `simulate_drift` (manual): sends a champion deliberately drifted requests (`brightness`,
   `noise` or `invert` for an image model, `shift_feature` for a tabular one) for a few minutes, then runs
-  `drift_check` over the last hour, so the drift alerts fire on demand (FR-16).
+  `drift_check` over the last hour, so the drift alerts fire on demand.
 - Four Grafana dashboards in the folder `modelport` (full profile): Platform overview, Serving, Models
   (versions, gate and canary results, PSI, live confidence and class shares against the baseline) and
-  Pipelines (DAG runs, task durations, the Ray patterns' timings) (FR-15).
+  Pipelines (DAG runs, task durations, the Ray patterns' timings).
 - Slack notifications: with `SLACK_WEBHOOK_URL` set, `make up` stores it in a Secret and routes every
   alert to Slack; without it, alerts stay in Alertmanager. CI checks both configs with `amtool`, from
-  `scripts/extract_rules.py --alertmanager` (FR-16).
-- Alert rules (FR-17): `ModelDriftWarning`, `ModelDriftCritical` (daily PSI, or the live prediction
+  `scripts/extract_rules.py --alertmanager`.
+- Alert rules: `ModelDriftWarning`, `ModelDriftCritical` (daily PSI, or the live prediction
   distribution for 15 minutes), `ServeErrorRate`, `ServeLatencyP95`, `CanaryFailed`, `DagFailed` and
   `RayJobStuck`, each with a runbook section; `make rules-test` runs their promtool unit tests, and
   `scripts/extract_rules.py` refuses an alert whose runbook anchor does not exist.
 - Prometheus recording rules (`deploy/monitoring/prometheus-rules.yaml`): each champion's live confidence
   mean, prediction rate and class shares next to its baseline, and each Serve app's error ratio and p95
-  latency; `scripts/extract_rules.py` and a `promtool check rules` step in CI (FR-16, FR-17).
+  latency; `scripts/extract_rules.py` and a `promtool check rules` step in CI.
 - Airflow DAG `drift_check` (daily, or for given `models`, `window_hours` and `end`): the PSI of each
   champion's logged traffic against its training baseline, per feature, pushed with the model's thresholds
-  and sample count; too few rows push the count and no PSI. Drift never retrains a model (FR-16).
+  and sample count; too few rows push the count and no PSI. Drift never retrains a model.
   `scripts/ops.py wait-metric` waits for a PromQL query to return a value.
 - A Pushgateway in `monitoring` (`make up`), so job timings, gate and canary results and aliases reach
-  Prometheus, and ServiceMonitors for MLflow, Airflow's statsd-exporter and MinIO (FR-14).
+  Prometheus, and ServiceMonitors for MLflow, Airflow's statsd-exporter and MinIO.
 
 ### Changed
 
+- Code, docs and CI describe each behaviour in words instead of internal requirement IDs; CI fails on a
+  commit email that is not a GitHub noreply address or on such an ID. The README gains a repository
+  layout, the tested environments, a Status section, and "Known gaps" is now "Limits".
 - The gate times the champion in the new version's own evaluation job, call for call, when both use the
   same `runtime.pip`, so cluster load cannot favour either one; `gate/report.json` gains
-  `champion_latency_ms_median` (FR-7).
+  `champion_latency_ms_median`.
 - The canary and zero-downtime drills register the champion's own model files as their new version
   (`scripts/ops.py clone-champion`) instead of training one, so the gate passes at the model's own limits
   and training noise can no longer stop a drill.
@@ -87,7 +90,7 @@ All notable changes to this project are documented here. The format follows
   bench; the CLI reference for `predict`, `promote` and `rollback`; the kube-prometheus-stack values key by
   key; runbook entries for canaries, serving apps, promotions, `predict` and batch days; and a README
   section on the three Ray patterns with the measured results.
-- `make bench REPS=5` and the manual `bench` workflow (FR-13): the same batch job run as a RayJob with its
+- `make bench REPS=5` and the manual `bench` workflow: the same batch job run as a RayJob with its
   own cluster and on the shared cluster (workers from zero, and with a worker already up), with startup,
   duration and CPU-seconds per run in `docs/results/raw/`, the median and range in `docs/results/table.md`
   and the README, and the three failure drills' outcomes in `docs/results/drills.md` (check V-13).

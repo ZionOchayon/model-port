@@ -1,4 +1,4 @@
-"""The modelport error hierarchy: every error says what failed and how to fix it (NFR-6).
+"""The modelport error hierarchy: every error says what failed and how to fix it.
 
 Each subclass carries the CLI exit code for its kind of failure; codes 2-12 are part of the CLI contract.
 """

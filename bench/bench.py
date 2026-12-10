@@ -1,4 +1,4 @@
-"""`make bench` (FR-13): the same batch job as a RayJob (cluster per job) and on the shared cluster.
+"""`make bench`: the same batch job as a RayJob (cluster per job) and on the shared cluster.
 
 Per rep, one job at a time: wait for the shared workers to reach 0, `shared` (workers from zero), right
 after it `shared-warm` (worker still up), wait for 0 again, `rayjob`. Startup = submitted -> the driver is
@@ -466,7 +466,7 @@ def drills(host: str, profile: str) -> bool:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Measure, run the drills, then regenerate the table."""
-    parser = argparse.ArgumentParser(description="FR-13 bench: RayJob vs shared cluster, then the drills")
+    parser = argparse.ArgumentParser(description="Bench: RayJob vs shared cluster, then the drills")
     parser.add_argument("--reps", type=int, default=5, help="runs per pattern (n)")
     parser.add_argument("--profile", choices=("smoke", "full"), help="default: the running stack's")
     parser.add_argument("--skip-drills", action="store_true")

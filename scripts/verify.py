@@ -429,7 +429,7 @@ MIN_DRILL_REQUESTS: Final = 300
 
 
 def zero_downtime_problems(drill: Mapping[str, Any]) -> list[str]:
-    """What the zero-downtime drill's result breaks of FR-11: no failed request while the champion changed."""
+    """What breaks zero downtime in the drill's result: no failed request while the champion changed."""
     problems = []
     if drill["failed"]:
         problems.append(
@@ -445,7 +445,7 @@ def zero_downtime_problems(drill: Mapping[str, Any]) -> list[str]:
 
 
 def v11(ctx: Context) -> None:
-    """After bench/drills/zero_downtime.sh: a promotion under load with no failed request (FR-11)."""
+    """After bench/drills/zero_downtime.sh: a promotion under load with no failed request."""
     require(
         DRILL_ZERO_DOWNTIME.is_file(),
         f"{DRILL_ZERO_DOWNTIME.relative_to(ROOT)} missing (run the drill first)",
@@ -468,7 +468,7 @@ def canary_failure_problems(
     apps: Sequence[str],
     last_result: float | None,
 ) -> list[str]:
-    """What breaks FR-10 after the canary failure drill: the faulty version must be rolled back cleanly.
+    """What breaks after the canary failure drill: the faulty version must be rolled back cleanly.
 
     `last_result` is `modelport_canary_last_result{model}` in Prometheus (pushed by the judge).
     """
@@ -535,7 +535,7 @@ BATCH_RUNS = (ROOT / ".data" / "v12-run1.json", ROOT / ".data" / "v12-run2.json"
 def batch_rerun_problems(
     run1: Mapping[str, Any], run2: Mapping[str, Any], input_rows: Mapping[str, int]
 ) -> list[str]:
-    """What two forced batch runs of one day break of FR-12: same predictions, one per input row."""
+    """What two forced batch runs of one day break: same predictions, one per input row."""
     problems = []
     for model, rows in input_rows.items():
         if model not in run1:
@@ -591,7 +591,7 @@ def bench_problems(root: Path) -> list[str]:
 
 
 def v13(ctx: Context) -> None:
-    """The FR-13 table: n = 5 per pattern, and README and table.md generated from the newest CSV."""
+    """The bench table: n = 5 per pattern, and README and table.md generated from the newest CSV."""
     problems = bench_problems(ROOT)
     require(not problems, "; ".join(problems))
 
@@ -631,7 +631,7 @@ def alertmanager_lists(alerts: Iterable[Mapping[str, Any]], alertname: str, mode
 
 
 def v15(ctx: Context) -> None:
-    """FR-15 (full profile): the four dashboards are in Grafana, most panels with data for the last hour."""
+    """Full profile: the four dashboards are in Grafana, most panels with data for the last hour."""
     import ops
     import requests
 
@@ -674,7 +674,7 @@ V16_START: Final = ROOT / ".data" / "v16-start"
 
 
 def v16(ctx: Context) -> None:
-    """FR-16: ModelDriftCritical fires for the model soon after simulate_drift (and is in Alertmanager)."""
+    """ModelDriftCritical fires for the model soon after simulate_drift (and is in Alertmanager)."""
     require(
         V16_START.is_file(), f"{V16_START.relative_to(ROOT)} missing (written before simulate_drift starts)"
     )
@@ -700,7 +700,7 @@ def v16(ctx: Context) -> None:
 
 
 def v14(ctx: Context) -> None:
-    """FR-14: scripts/metrics_check.py passes (every target up, every source with data)."""
+    """scripts/metrics_check.py passes (every target up, every source with data)."""
     import metrics_check
 
     require(metrics_check.main(["--profile", ctx.profile]) == 0, "metrics_check.py failed (problems above)")

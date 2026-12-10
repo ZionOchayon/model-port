@@ -1,4 +1,4 @@
-"""Check that every pin in the repo agrees with versions.env (NFR-2).
+"""Check that every pin in the repo agrees with versions.env.
 
 Usage: uv run python scripts/check_versions.py [--kps-chart DIR]
 

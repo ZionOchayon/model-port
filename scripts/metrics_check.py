@@ -1,4 +1,4 @@
-"""FR-14: every Prometheus target is up, every required scrape pool has a target, every source has data.
+"""Every Prometheus target is up, every required scrape pool has a target, every source has data.
 
 Usage: uv run python scripts/metrics_check.py --profile smoke|full [--negative]
 Port-forwards Prometheus itself (localhost:19090, stopped at exit). Run it after the e2e flow or `make demo`,
@@ -98,7 +98,7 @@ def run(negative: bool) -> list[str]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Port-forward, check, print each problem; exit 1 when there is any."""
-    parser = argparse.ArgumentParser(description="FR-14 metrics check")
+    parser = argparse.ArgumentParser(description="Prometheus metrics check")
     parser.add_argument("--profile", choices=("smoke", "full"), required=True)
     parser.add_argument("--negative", action="store_true", help="also require airflow_dagrun_failed_count")
     args = parser.parse_args(argv)
