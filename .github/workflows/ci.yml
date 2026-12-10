@@ -65,7 +65,7 @@ jobs:
         run: if git log --format='%ae%n%ce' | sort -u | grep -vE '(@users\.noreply\.github\.com|^noreply@github\.com)$'; then exit 1; fi
 
       - name: "Hygiene: no internal requirement IDs"
-        run: if git grep -nE '\bN?FR-[0-9]+'; then exit 1; fi
+        run: if git grep -niE '\bn?fr-?[0-9]+\b'; then exit 1; fi
 
       - name: Sync
         run: uv sync --all-packages --group dev
@@ -224,7 +224,7 @@ jobs:
         if: always()
         run: make down
 
-  nfr3:
+  up-time:
     # Target: `make up` within 15 minutes on a machine that already has the images.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: [static]
