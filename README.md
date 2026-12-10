@@ -164,6 +164,8 @@ modelport is a development environment, not a production platform:
 - MinIO is built from its last community release, whose repository is archived (ADR-0003).
 - CPU only; no GPU in CI.
 
+How it would move to Amazon EKS and scale, phase by phase (a plan, not yet run): [path to production](docs/path-to-production.md).
+
 ## Versions
 
 Every pinned version (Kubernetes, Ray, KubeRay, Airflow, MLflow, PostgreSQL, Python packages) is in [`versions.env`](versions.env) and the lock files.

@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `docs/path-to-production.md`: a phased plan, not yet run, for moving modelport to Amazon EKS and
+  scaling it. It covers what carries over, then ECR, storage and S3 credentials, then managed state, then
+  compute scaling and multiple teams, each phase with the check that would prove it.
 - Documentation for v0.3: component guides for drift (the two layers, PSI, thresholds, `drift_check`,
   `simulate_drift`), monitoring (sources, the metric catalogue, the dashboards panel by panel,
   `make metrics-check`) and alerts (each rule, its threshold source and runbook link); the README gains
