@@ -18,6 +18,7 @@ from modelport.errors import (
 from modelport.logs import get_logger
 
 _log = get_logger(__name__)
+WAIT_ERROR_GRACE_S = 300.0  # `wait` keeps polling through errors this long before it gives up
 RunState = Literal["queued", "running", "success", "failed"]
 
 
@@ -216,12 +217,24 @@ class AirflowClient:
         """Poll until the run succeeds (a run not created yet counts as not finished).
 
         Raises:
-            RemoteOperationError: the run failed (names the first failed task).
+            RemoteOperationError: the run failed (names the first failed task), or reading it kept failing.
+            PlatformUnavailableError: Airflow stayed unreachable.
             WaitTimeoutError: `timeout_s` passed first.
         """
         deadline = self._clock() + timeout_s
+        failing_since: float | None = None
         while True:
-            info = self.get_run(dag_id, run_id)
+            try:
+                info = self.get_run(dag_id, run_id)
+                failing_since = None
+            except (RemoteOperationError, PlatformUnavailableError) as err:
+                # a restarting database or port-forward must not end an hour-long wait; a dead one still does
+                now = self._clock()
+                failing_since = now if failing_since is None else failing_since
+                if now - failing_since >= WAIT_ERROR_GRACE_S:
+                    raise
+                _log.warning("airflow.poll_failed", run_id=run_id, error=err.what)
+                info = None
             if info is not None and info.state == "success":
                 return info
             if info is not None and info.state == "failed":

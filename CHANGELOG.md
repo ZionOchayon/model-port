@@ -66,6 +66,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `modelport submit --wait` (and every other wait on an Airflow run) no longer ends on one failed poll:
+  it keeps polling through HTTP errors and lost connections, for up to 5 minutes in a row, so a
+  restarting PostgreSQL or port-forward cannot end an hour-long wait.
 - `make demo` on the full profile could not train its second model: with the first one served, the
   training job's pods stayed Pending (Insufficient memory). On the full profile the Ray heads now request
   1 GiB and the RayService runs one Serve worker requesting 1.5 GiB, as on smoke; limits are unchanged.

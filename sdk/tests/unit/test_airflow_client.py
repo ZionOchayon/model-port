@@ -32,9 +32,10 @@ class Session:
         path = url.removeprefix(BASE)
         self.calls.append((method, path, (headers or {}).get("Authorization"), json))
         answer = self.routes[(method, path)]
+        answer = answer.pop(0) if isinstance(answer, list) else answer
         if isinstance(answer, Exception):
             raise answer
-        return answer.pop(0) if isinstance(answer, list) else answer
+        return answer
 
 
 TOKEN = ("POST", "/auth/token")
@@ -132,6 +133,21 @@ def test_wait_timeout():
     c, _ = client({("GET", RUN): run_state("running")}, clock=lambda: next(clock))
     with pytest.raises(WaitTimeoutError, match="submit__m__abc"):
         c.wait("train_model", "submit__m__abc", timeout_s=30, poll_s=10)
+
+
+def test_wait_polls_through_transient_errors():
+    # a database restart answers 500, a port-forward restart refuses the connection; the run still finishes
+    answers = [Response(500, {"detail": "Database error"}), requests.ConnectionError("refused")]
+    answers += [run_state("running"), run_state("success")]
+    c, _ = client({("GET", RUN): answers})
+    assert c.wait("train_model", "submit__m__abc", timeout_s=600, poll_s=10).state == "success"
+
+
+def test_wait_gives_up_after_errors_persist():
+    clock = iter(range(0, 10_000, 10))
+    c, _ = client({("GET", RUN): Response(500, {"detail": "Database error"})}, clock=lambda: next(clock))
+    with pytest.raises(RemoteOperationError, match="HTTP 500"):
+        c.wait("train_model", "submit__m__abc", timeout_s=3600, poll_s=10)
 
 
 def test_connection_error_platform_unavailable():
