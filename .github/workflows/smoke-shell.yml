@@ -1,13 +1,18 @@
 name: smoke-shell
 
-# Manual: bring up the smoke stack on a fresh runner and run the given shell commands against it.
+# Manual: bring up a stack (smoke by default, or full) on a fresh runner and run the given shell commands against it.
 # For checking a change on kind before it is part of scripts/e2e.sh. Logs are uploaded on failure.
 on:
   workflow_dispatch:
     inputs:
       commands:
-        description: "Bash commands to run after `make up PROFILE=smoke && make ui` (repo root, credentials loaded)"
+        description: "Bash commands to run after `make up && make ui` (repo root, credentials loaded); files written to ./results are uploaded"
         required: true
+      profile:
+        description: "Stack profile"
+        type: choice
+        options: [smoke, full]
+        default: smoke
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ permissions:
 jobs:
   smoke-shell:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 330 # the full demo runs for about 3 hours
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Free disk space
@@ -28,7 +33,7 @@ jobs:
       - name: Sync
         run: uv sync --all-packages --group dev
       - name: Up
-        run: make up PROFILE=smoke
+        run: make up PROFILE=${{ inputs.profile }}
       - name: Commands
         env:
           COMMANDS: ${{ inputs.commands }}
@@ -36,6 +41,12 @@ jobs:
           make ui
           set -a; . .modelport/credentials.env; set +a
           bash -euo pipefail -c "$COMMANDS"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: smoke-shell-results
+          path: results
+          if-no-files-found: ignore
       - name: Collect logs
         if: failure()
         run: bash scripts/collect-logs.sh

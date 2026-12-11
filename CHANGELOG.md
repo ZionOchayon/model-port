@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `scripts/collect_results.py`: saves what a finished demo left behind (Prometheus series, alerts,
+  Airflow run and task times, MLflow runs, metric histories and gate reports, Ray objects, and with
+  `--screenshots` the Grafana dashboards) into `./results`. The manual `smoke-shell` workflow takes a
+  `profile` input (smoke or full) and uploads `./results`.
 - `docs/path-to-production.md`: a phased plan, not yet run, for moving modelport to Amazon EKS and
   scaling it. It covers what carries over, then ECR, storage and S3 credentials, then managed state, then
   compute scaling and multiple teams, each phase with the check that would prove it.
