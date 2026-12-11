@@ -66,6 +66,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `make demo` on the full profile could not train its second model: with the first one served, the
+  training job's pods stayed Pending (Insufficient memory). On the full profile the Ray heads now request
+  1 GiB and the RayService runs one Serve worker requesting 1.5 GiB, as on smoke; limits are unchanged.
 - The image classifier recomputes its BatchNorm statistics for the final weights before saving them, so
   eval mode (the gate and serving) no longer sees mis-scaled activations: a well-trained EuroSAT model
   had scored F1 0.355 in eval mode against 0.745 with recomputed statistics.

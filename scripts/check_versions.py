@@ -116,7 +116,7 @@ def tag_matches(version: str, image: str) -> bool:
 
 
 def rules(pins: dict[str, str], kps_chart: Path | None) -> Iterator[Result]:
-    """Every consistency rule of design section 9.1."""
+    """Every consistency rule between versions.env and the pins elsewhere in the repo."""
     for key, value in pins.items():
         yield Result(f"{key} is not 'latest'", "latest" not in value.lower(), value)
         if key.endswith("_IMAGE"):

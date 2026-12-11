@@ -45,11 +45,11 @@ def _cpu(cores: float) -> str:
 
 
 def head_sizing(profile: Profile) -> PodSizing:
-    """Ray head of any cluster (section 9.7)."""
+    """Ray head of any cluster: 1 GiB on both, so serving, the shared head and a training job fit at once."""
     return (
         PodSizing("200m", "1", "1Gi", "3Gi")
         if profile is Profile.SMOKE
-        else PodSizing("250m", "1", "2Gi", "4Gi")
+        else PodSizing("250m", "1", "1Gi", "4Gi")
     )
 
 
@@ -65,7 +65,7 @@ def serve_worker_sizing(profile: Profile) -> PodSizing:
     return (
         PodSizing("500m", "2", "1536Mi", "3584Mi")
         if profile is Profile.SMOKE
-        else PodSizing("1", "2", "3Gi", "4Gi")
+        else PodSizing("1", "2", "1536Mi", "4Gi")
     )
 
 
@@ -199,11 +199,6 @@ def build_train_rayjob(
     }
 
 
-def serve_workers(profile: Profile) -> int:
-    """Serve worker pods: 1 on smoke, 2 on full."""
-    return 1 if profile is Profile.SMOKE else 2
-
-
 def build_rayservice(*, serve_config: Mapping[str, Any], settings: PlatformSettings) -> dict[str, Any]:
     """The one RayService that serves every model; only `serveConfigV2` changes after creation.
 
@@ -211,7 +206,6 @@ def build_rayservice(*, serve_config: Mapping[str, Any], settings: PlatformSetti
     (ADR-0007); KubeRay applies a changed `serveConfigV2` in place.
     """
     labels = {"modelport.dev/kind": "serve"}
-    workers = serve_workers(settings.profile)
     return {
         "apiVersion": "ray.io/v1",
         "kind": "RayService",
@@ -230,7 +224,7 @@ def build_rayservice(*, serve_config: Mapping[str, Any], settings: PlatformSetti
                 image=settings.ray_image,
                 head=head_sizing(settings.profile),
                 group_name="serve",
-                workers=workers,
+                workers=1,  # a second Serve worker leaves no room for a training job on 16 GB
                 worker_cpus=2,
                 worker=serve_worker_sizing(settings.profile),
                 head_ports=SERVE_HEAD_PORTS,

@@ -34,7 +34,7 @@ spec:
               - { containerPort: 10001, name: client }
               - { containerPort: 8080, name: metrics }
             resources:
-              requests: { cpu: 250m, memory: 2Gi }
+              requests: { cpu: 250m, memory: 1Gi }
               limits: { cpu: "1", memory: 4Gi }
   workerGroupSpecs:
     - groupName: batch

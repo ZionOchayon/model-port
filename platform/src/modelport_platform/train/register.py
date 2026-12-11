@@ -26,7 +26,7 @@ _log = get_logger(__name__)
 
 @dataclass(frozen=True)
 class Lineage:
-    """Where a version came from (spec section 5); every field becomes a version tag."""
+    """Where a version came from; every field becomes a version tag."""
 
     dataset: str
     dataset_version: int

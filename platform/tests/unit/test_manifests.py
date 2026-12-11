@@ -133,7 +133,8 @@ def test_rayservice_upgrade_strategy_new_cluster():
         1,
         "2",
     )
-    assert rayservice("full")["spec"]["rayClusterConfig"]["workerGroupSpecs"][0]["replicas"] == 2
+    # one Serve worker on full too: a second one leaves no room for a training job on 16 GB
+    assert rayservice("full")["spec"]["rayClusterConfig"]["workerGroupSpecs"][0]["replicas"] == 1
 
 
 def test_serve_config_embedded_sorted():

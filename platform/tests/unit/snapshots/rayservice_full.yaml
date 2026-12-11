@@ -51,15 +51,15 @@ spec:
             resources:
               requests:
                 cpu: 250m
-                memory: 2Gi
+                memory: 1Gi
               limits:
                 cpu: '1'
                 memory: 4Gi
     workerGroupSpecs:
     - groupName: serve
-      replicas: 2
-      minReplicas: 2
-      maxReplicas: 2
+      replicas: 1
+      minReplicas: 1
+      maxReplicas: 1
       rayStartParams:
         metrics-export-port: '8080'
         num-cpus: '2'
@@ -83,7 +83,7 @@ spec:
             resources:
               requests:
                 cpu: '1'
-                memory: 3Gi
+                memory: 1536Mi
               limits:
                 cpu: '2'
                 memory: 4Gi
