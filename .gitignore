@@ -19,4 +19,4 @@ artifacts/
 
 # Generated
 deploy/monitoring/.rules.generated.yaml
-results/
+results*/
