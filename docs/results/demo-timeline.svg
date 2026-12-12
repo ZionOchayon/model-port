@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 378" width="790" height="378" role="img" aria-labelledby="title desc">
+<title id="title">Timeline of one make demo run</title>
+<desc id="desc">Datasets: ingest and quality checks 0.0-3.7 min; image-classifier: train (own RayJob) 3.8-14.1 min; image-classifier: evaluation gate 14.1-14.9 min; image-classifier: canary, then champion 14.9-26.3 min; covertype-classifier: train (own RayJob) 26.5-29.0 min; covertype-classifier: evaluation gate 29.0-30.2 min; covertype-classifier: canary, then champion 30.2-41.3 min; Batch day: both champions 42.1-43.2 min; Drifted traffic, then drift check 43.3-48.4 min</desc>
+<style>
+svg{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
+--s1:#257de0;--s2:#f47230;--s0:#8c8c8c;--warn:#fbb315;--crit:#dc3c3d}
+@media (prefers-color-scheme:dark){svg{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
+--axis:#474747;--s1:#338ced;--s2:#e76624;--s0:#7a7a7a}}
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px;fill:var(--ink2)}
+.title{font-size:15px;font-weight:600;fill:var(--ink)}.ink{fill:var(--ink)}.num{font-variant-numeric:tabular-nums}
+.bg{fill:var(--surface)}.grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
+.s0{fill:var(--s0)}.s1{fill:var(--s1)}.s2{fill:var(--s2)}.l1{stroke:var(--s1)}.l2{stroke:var(--s2)}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.warn{stroke:var(--warn)}.crit{stroke:var(--crit)}.ref{stroke:var(--ink2)}
+</style>
+<rect class="bg" width="790" height="378" rx="8"/>
+<text x="16.0" y="26.0" text-anchor="start" class="title">make demo, 48 minutes end to end</text>
+<text x="16.0" y="44.0" text-anchor="start">GitHub Actions run 48971206855; GitHub runner (4 vCPU, 16 GiB), smoke profile</text>
+<line class="grid" x1="250.0" x2="250.0" y1="52" y2="338"/>
+<text x="250.0" y="354.0" text-anchor="middle" class="num">0</text>
+<line class="grid" x1="344.0" x2="344.0" y1="52" y2="338"/>
+<text x="344.0" y="354.0" text-anchor="middle" class="num">10</text>
+<line class="grid" x1="438.0" x2="438.0" y1="52" y2="338"/>
+<text x="438.0" y="354.0" text-anchor="middle" class="num">20</text>
+<line class="grid" x1="532.0" x2="532.0" y1="52" y2="338"/>
+<text x="532.0" y="354.0" text-anchor="middle" class="num">30</text>
+<line class="grid" x1="626.0" x2="626.0" y1="52" y2="338"/>
+<text x="626.0" y="354.0" text-anchor="middle" class="num">40</text>
+<line class="grid" x1="720.0" x2="720.0" y1="52" y2="338"/>
+<text x="720.0" y="354.0" text-anchor="middle" class="num">50</text>
+<text x="485.0" y="370.0" text-anchor="middle">minutes since the first DAG run</text>
+<text x="16.0" y="73.0" text-anchor="start" class="ink">Datasets: ingest and quality checks</text>
+<path class="s0" d="M250.0,62.0h30.8a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-30.8z"><title>Datasets: ingest and quality checks: 0.0-3.7 min (3.7 min)</title></path>
+<text x="290.8" y="73.0" text-anchor="start" class="num">3.7 min</text>
+<text x="16.0" y="103.0" text-anchor="start" class="ink">image-classifier: train (own RayJob)</text>
+<path class="s1" d="M286.1,92.0h92.4a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-92.4z"><title>image-classifier: train (own RayJob): 3.8-14.1 min (10.2 min)</title></path>
+<text x="388.4" y="103.0" text-anchor="start" class="num">10.2 min</text>
+<text x="16.0" y="133.0" text-anchor="start" class="ink">image-classifier: evaluation gate</text>
+<path class="s1" d="M382.4,122.0h3.9a3.9,3.9 0 0 1 3.9,3.9v6.3a3.9,3.9 0 0 1 -3.9,3.9h-3.9z"><title>image-classifier: evaluation gate: 14.1-14.9 min (0.8 min)</title></path>
+<text x="396.2" y="133.0" text-anchor="start" class="num">49 s</text>
+<text x="16.0" y="163.0" text-anchor="start" class="ink">image-classifier: canary, then champion</text>
+<path class="s1" d="M390.2,152.0h103.4a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-103.4z"><title>image-classifier: canary, then champion: 14.9-26.3 min (11.4 min)</title></path>
+<text x="503.6" y="163.0" text-anchor="start" class="num">11.4 min</text>
+<text x="16.0" y="193.0" text-anchor="start" class="ink">covertype-classifier: train (own RayJob)</text>
+<path class="s2" d="M499.4,182.0h19.2a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-19.2z"><title>covertype-classifier: train (own RayJob): 26.5-29.0 min (2.5 min)</title></path>
+<text x="528.6" y="193.0" text-anchor="start" class="num">2.5 min</text>
+<text x="16.0" y="223.0" text-anchor="start" class="ink">covertype-classifier: evaluation gate</text>
+<path class="s2" d="M522.6,212.0h7.2a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-7.2z"><title>covertype-classifier: evaluation gate: 29.0-30.2 min (1.2 min)</title></path>
+<text x="539.8" y="223.0" text-anchor="start" class="num">1.2 min</text>
+<text x="16.0" y="253.0" text-anchor="start" class="ink">covertype-classifier: canary, then champion</text>
+<path class="s2" d="M533.8,242.0h100.7a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-100.7z"><title>covertype-classifier: canary, then champion: 30.2-41.3 min (11.1 min)</title></path>
+<text x="644.5" y="253.0" text-anchor="start" class="num">11.1 min</text>
+<text x="16.0" y="283.0" text-anchor="start" class="ink">Batch day: both champions</text>
+<path class="s0" d="M645.7,272.0h6.0a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-6.0z"><title>Batch day: both champions: 42.1-43.2 min (1.1 min)</title></path>
+<text x="661.7" y="283.0" text-anchor="start" class="num">1.1 min</text>
+<text x="16.0" y="313.0" text-anchor="start" class="ink">Drifted traffic, then drift check</text>
+<path class="s1" d="M657.0,302.0h44.1a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-44.1z"><title>Drifted traffic, then drift check: 43.3-48.4 min (5.1 min)</title></path>
+<text x="651.0" y="313.0" text-anchor="end" class="num">5.1 min</text>
+<line class="crit" stroke-width="2" stroke-dasharray="4 3" x1="714.9" x2="714.9" y1="52" y2="338"/>
+<text x="708.9" y="46.0" text-anchor="end" class="ink">ModelDriftCritical fires</text>
+</svg>

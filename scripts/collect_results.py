@@ -55,7 +55,6 @@ def prometheus(hours: float) -> None:
         save(f"prometheus/{name}.json", series)
     for what in ("alerts", "rules"):
         save(f"prometheus/_{what}.json", get_json(f"{PROMETHEUS}/api/v1/{what}"))
-    save("alertmanager-alerts.json", get_json(f"{ALERTMANAGER}/api/v2/alerts"))
 
 
 def airflow() -> None:
@@ -144,6 +143,7 @@ def main() -> int:
     OUT.mkdir(exist_ok=True)
     parts: list[tuple[str, Callable[[], None]]] = [
         ("prometheus", lambda: prometheus(args.hours)),
+        ("alertmanager", lambda: save("alertmanager-alerts.json", get_json(f"{ALERTMANAGER}/api/v2/alerts"))),
         ("airflow", airflow),
         ("mlflow", mlflow_records),
         ("kubernetes", kubernetes),

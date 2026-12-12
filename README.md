@@ -6,6 +6,17 @@
 
 modelport is an open-source ML platform on kind: distributed training on Ray, dataset versioning with quality checks, an evaluation gate, online serving with a canary and zero-downtime promotion, daily batch inference, and drift detection with dashboards and alerts, all driven by `modelport submit`. See [Scope](#scope-of-v03).
 
+## Key findings
+
+<!-- findings:start -->
+- **One command per model, 48 minutes for the whole demo** on a GitHub runner (4 vCPU, 16 GiB), smoke profile: both models trained, gated, sent through a 10-minute canary and promoted, one batch day scored and drift detected; `make verify` passed 8 of 8 checks.
+- **Gate:** the EuroSAT ResNet-18 (from scratch, 10 epochs) reached macro F1 0.73 against a minimum of 0.60; the Covertype XGBoost model 0.64 against 0.50. Weakest classes: Highway (0.38) and Aspen (0.29).
+- **Serving:** 7,500 requests over the run (canary checks and the drift test), 0 failed; median latency 75 ms for one image and 17 ms for one tabular row (Ray Serve, inside the cluster).
+- **Drift:** 5 minutes of 'invert' images moved stat_brightness to PSI 0.31 (critical at 0.25); ModelDriftCritical was firing 62 s after the traffic ended.
+<!-- findings:end -->
+
+Details and charts: [Results](#results).
+
 ## Quickstart
 
 You need Docker with 16 GB of memory for the engine and [uv](https://docs.astral.sh/uv/). kind, kubectl and Helm come with the dev toolbox (or install them with `scripts/install-tools.sh` on Linux).
@@ -153,6 +164,17 @@ Median (min-max) of n runs per pattern. Host: runner: 4 vCPU, 15 GiB. Raw data: 
 <!-- bench:end -->
 
 Failure drills, run once per bench in the same workflow ([outcomes](docs/results/drills.md)): a training worker killed after its first checkpoint resumes instead of restarting; a promotion under constant load fails no request; a canary that fails half its requests is rolled back while the champion keeps serving.
+
+### Demo run
+
+<!-- demo:start -->
+One `make demo` run (GitHub Actions run 48971206855, 2026-12-12). Numbers: [demo.md](docs/results/demo.md).
+
+![Timeline of one make demo run: ingest, training, gate, canary, batch and drift](docs/results/demo-timeline.svg)
+![Training loss per epoch for both example models](docs/results/demo-training.svg)
+![F1 per class at the evaluation gate for both models, with macro F1 and the gate minimum](docs/results/demo-gate.svg)
+![PSI per feature after drifted traffic, against the warning and critical thresholds](docs/results/demo-drift.svg)
+<!-- demo:end -->
 
 ## Monitoring
 

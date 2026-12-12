@@ -1,0 +1,235 @@
+{
+ "source": "GitHub Actions run 48971206855",
+ "host": "GitHub runner (4 vCPU, 16 GiB), smoke profile",
+ "date": "2026-12-12",
+ "demo_minutes": 48.4,
+ "checks": [
+  "V-01",
+  "V-02",
+  "V-04",
+  "V-05",
+  "V-06",
+  "V-07a",
+  "V-14",
+  "V-16"
+ ],
+ "failed_checks": [],
+ "timeline": [
+  {
+   "row": "Datasets: ingest and quality checks",
+   "model": null,
+   "span": [
+    0.0,
+    3.7
+   ]
+  },
+  {
+   "row": "image-classifier: train (own RayJob)",
+   "model": "image-classifier",
+   "span": [
+    3.84,
+    14.09
+   ]
+  },
+  {
+   "row": "image-classifier: evaluation gate",
+   "model": "image-classifier",
+   "span": [
+    14.09,
+    14.91
+   ]
+  },
+  {
+   "row": "image-classifier: canary, then champion",
+   "model": "image-classifier",
+   "span": [
+    14.91,
+    26.34
+   ]
+  },
+  {
+   "row": "covertype-classifier: train (own RayJob)",
+   "model": "covertype-classifier",
+   "span": [
+    26.53,
+    29.0
+   ]
+  },
+  {
+   "row": "covertype-classifier: evaluation gate",
+   "model": "covertype-classifier",
+   "span": [
+    29.0,
+    30.19
+   ]
+  },
+  {
+   "row": "covertype-classifier: canary, then champion",
+   "model": "covertype-classifier",
+   "span": [
+    30.19,
+    41.33
+   ]
+  },
+  {
+   "row": "Batch day: both champions",
+   "model": null,
+   "span": [
+    42.1,
+    43.16
+   ]
+  },
+  {
+   "row": "Drifted traffic, then drift check",
+   "model": "image-classifier",
+   "span": [
+    43.3,
+    48.42
+   ]
+  }
+ ],
+ "alerts": [
+  {
+   "alert": "ModelDriftCritical",
+   "feature": "stat_brightness",
+   "first_firing_min": 49.46
+  },
+  {
+   "alert": "ModelDriftWarning",
+   "feature": "prediction",
+   "first_firing_min": 49.46
+  }
+ ],
+ "training": {
+  "covertype-classifier": {
+   "metric": "train-mlogloss",
+   "values": [
+    0.868,
+    0.7278,
+    0.6288,
+    0.5561,
+    0.4974,
+    0.4463,
+    0.4097,
+    0.38,
+    0.3545,
+    0.3347,
+    0.3176,
+    0.3048,
+    0.2896,
+    0.2797,
+    0.2692,
+    0.2601,
+    0.2533,
+    0.2442,
+    0.2367,
+    0.2308,
+    0.2251,
+    0.2214,
+    0.2156,
+    0.2085,
+    0.203,
+    0.1994,
+    0.196,
+    0.1899,
+    0.1826,
+    0.177
+   ]
+  },
+  "image-classifier": {
+   "metric": "loss",
+   "values": [
+    1.2885,
+    0.8929,
+    0.7668,
+    0.8765,
+    0.7025,
+    0.6443,
+    0.57,
+    0.4543,
+    0.3902,
+    0.3509
+   ]
+  }
+ },
+ "gate": {
+  "image-classifier": {
+   "metric": "f1_macro",
+   "value": 0.7281,
+   "min_absolute": 0.6,
+   "per_class": {
+    "AnnualCrop": 0.8358,
+    "Forest": 0.8865,
+    "HerbaceousVegetation": 0.6984,
+    "Highway": 0.3846,
+    "Industrial": 0.885,
+    "Pasture": 0.6857,
+    "PermanentCrop": 0.5631,
+    "Residential": 0.8625,
+    "River": 0.5859,
+    "SeaLake": 0.8939
+   },
+   "n_samples": 600,
+   "latency_ms_median": 865.5,
+   "latency_batch_size": 256
+  },
+  "covertype-classifier": {
+   "metric": "f1_macro",
+   "value": 0.6378,
+   "min_absolute": 0.5,
+   "per_class": {
+    "Spruce/Fir": 0.7914,
+    "Lodgepole Pine": 0.8408,
+    "Ponderosa Pine": 0.7013,
+    "Cottonwood/Willow": 0.6667,
+    "Aspen": 0.2857,
+    "Douglas-fir": 0.4286,
+    "Krummholz": 0.75
+   },
+   "n_samples": 600,
+   "latency_ms_median": 4.8,
+   "latency_batch_size": 256
+  }
+ },
+ "serving": {
+  "image-classifier": {
+   "requests": 4500,
+   "errors": 0,
+   "p50_ms": 75.3,
+   "p95_ms": 98.0
+  },
+  "covertype-classifier": {
+   "requests": 3000,
+   "errors": 0,
+   "p50_ms": 17.2,
+   "p95_ms": 45.3
+  }
+ },
+ "jobs_s": {
+  "image-classifier": {
+   "batch": 20.823,
+   "eval": 31.631,
+   "train": 591.0
+  },
+  "covertype-classifier": {
+   "batch": 26.412,
+   "eval": 59.216,
+   "train": 130.0
+  }
+ },
+ "drift": {
+  "model": "image-classifier",
+  "perturbation": "invert",
+  "minutes": 5,
+  "psi": {
+   "confidence": 0.0153,
+   "prediction": 0.1813,
+   "stat_brightness": 0.3079,
+   "stat_contrast": 0.0
+  },
+  "thresholds": {
+   "critical": 0.25,
+   "warning": 0.1
+  }
+ }
+}

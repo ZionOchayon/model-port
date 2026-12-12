@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
   Airflow run and task times, MLflow runs, metric histories and gate reports, Ray objects, and with
   `--screenshots` the Grafana dashboards) into `./results`. The manual `smoke-shell` workflow takes a
   `profile` input (smoke or full) and uploads `./results`.
+- Results of a full `make demo` run (GitHub runner, smoke profile): `scripts/demo_charts.py extract` keeps
+  the numbers in `docs/results/demo/`, and drawing them writes four charts (timeline, training loss, F1 per
+  class at the gate, drift PSI), `docs/results/demo.md` and the README's Key findings and Demo run blocks;
+  a unit test fails when they no longer match the data.
 - `DEMO_MODEL=image-classifier` (or `covertype-classifier`) `make demo` onboards one model and sends it
   the drift (`shift_feature` for the tabular model), for a machine too small to hold both at once.
 - `docs/path-to-production.md`: a phased plan, not yet run, for moving modelport to Amazon EKS and

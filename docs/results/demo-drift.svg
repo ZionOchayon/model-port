@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 238" width="640" height="238" role="img" aria-labelledby="title desc">
+<title id="title">PSI per feature after drifted traffic to image-classifier</title>
+<desc id="desc">PSI per feature for image-classifier: stat_brightness 0.308, prediction 0.181, confidence 0.015, stat_contrast 0.000; warning 0.1, critical 0.25; fired: ModelDriftCritical (stat_brightness), ModelDriftWarning (prediction)</desc>
+<style>
+svg{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
+--s1:#257de0;--s2:#f47230;--s0:#8c8c8c;--warn:#fbb315;--crit:#dc3c3d}
+@media (prefers-color-scheme:dark){svg{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
+--axis:#474747;--s1:#338ced;--s2:#e76624;--s0:#7a7a7a}}
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px;fill:var(--ink2)}
+.title{font-size:15px;font-weight:600;fill:var(--ink)}.ink{fill:var(--ink)}.num{font-variant-numeric:tabular-nums}
+.bg{fill:var(--surface)}.grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
+.s0{fill:var(--s0)}.s1{fill:var(--s1)}.s2{fill:var(--s2)}.l1{stroke:var(--s1)}.l2{stroke:var(--s2)}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.warn{stroke:var(--warn)}.crit{stroke:var(--crit)}.ref{stroke:var(--ink2)}
+</style>
+<rect class="bg" width="640" height="238" rx="8"/>
+<text x="16.0" y="26.0" text-anchor="start" class="title">Drift: 5 minutes of &#x27;invert&#x27; images sent to image-classifier</text>
+<text x="16.0" y="44.0" text-anchor="start">PSI of each monitored feature against the training baseline (drift_check after the traffic).</text>
+<line class="grid" x1="156.0" x2="156.0" y1="70" y2="182"/>
+<text x="156.0" y="198.0" text-anchor="middle" class="num">0</text>
+<line class="grid" x1="296.0" x2="296.0" y1="70" y2="182"/>
+<text x="296.0" y="198.0" text-anchor="middle" class="num">0.1</text>
+<line class="grid" x1="436.0" x2="436.0" y1="70" y2="182"/>
+<text x="436.0" y="198.0" text-anchor="middle" class="num">0.2</text>
+<line class="grid" x1="576.0" x2="576.0" y1="70" y2="182"/>
+<text x="576.0" y="198.0" text-anchor="middle" class="num">0.3</text>
+<text x="148.0" y="88.0" text-anchor="end">stat_brightness</text>
+<path class="s1" d="M156.0,77.0h427.1a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-427.1z"><title>stat_brightness: PSI 0.3079</title></path>
+<text x="592.1" y="88.0" text-anchor="start" class="num halo">0.31</text>
+<text x="148.0" y="116.0" text-anchor="end">prediction</text>
+<path class="s1" d="M156.0,105.0h249.8a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-249.8z"><title>prediction: PSI 0.1813</title></path>
+<text x="414.8" y="116.0" text-anchor="start" class="num halo">0.18</text>
+<text x="148.0" y="144.0" text-anchor="end">confidence</text>
+<path class="s1" d="M156.0,133.0h17.4a4.0,4.0 0 0 1 4.0,4.0v6.0a4.0,4.0 0 0 1 -4.0,4.0h-17.4z"><title>confidence: PSI 0.0153</title></path>
+<text x="182.4" y="144.0" text-anchor="start" class="num halo">0.02</text>
+<text x="148.0" y="172.0" text-anchor="end">stat_contrast</text>
+<path class="s1" d="M156.0,161.0h0.5v14.0h-0.5z"><title>stat_contrast: PSI 0.0000</title></path>
+<text x="161.0" y="172.0" text-anchor="start" class="num halo">0.00</text>
+<line class="warn" stroke-width="2" stroke-dasharray="4 3" x1="296.0" x2="296.0" y1="66.0" y2="182.0"/>
+<text x="296.0" y="62.0" text-anchor="middle" class="ink">warning 0.1</text>
+<line class="crit" stroke-width="2" stroke-dasharray="4 3" x1="506.0" x2="506.0" y1="66.0" y2="182.0"/>
+<text x="506.0" y="62.0" text-anchor="middle" class="ink">critical 0.25</text>
+<text x="16.0" y="222.0" text-anchor="start">Alerts that fired: ModelDriftCritical (stat_brightness), ModelDriftWarning (prediction)</text>
+</svg>

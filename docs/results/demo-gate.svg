@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 876 366" width="876" height="366" role="img" aria-labelledby="title desc">
+<title id="title">F1 per class at the evaluation gate</title>
+<desc id="desc">image-classifier: macro F1 0.73, gate minimum 0.60, AnnualCrop 0.84, Forest 0.89, HerbaceousVegetation 0.70, Highway 0.38, Industrial 0.89, Pasture 0.69, PermanentCrop 0.56, Residential 0.86, River 0.59, SeaLake 0.89; covertype-classifier: macro F1 0.64, gate minimum 0.50, Spruce/Fir 0.79, Lodgepole Pine 0.84, Ponderosa Pine 0.70, Cottonwood/Willow 0.67, Aspen 0.29, Douglas-fir 0.43, Krummholz 0.75</desc>
+<style>
+svg{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
+--s1:#257de0;--s2:#f47230;--s0:#8c8c8c;--warn:#fbb315;--crit:#dc3c3d}
+@media (prefers-color-scheme:dark){svg{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
+--axis:#474747;--s1:#338ced;--s2:#e76624;--s0:#7a7a7a}}
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px;fill:var(--ink2)}
+.title{font-size:15px;font-weight:600;fill:var(--ink)}.ink{fill:var(--ink)}.num{font-variant-numeric:tabular-nums}
+.bg{fill:var(--surface)}.grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
+.s0{fill:var(--s0)}.s1{fill:var(--s1)}.s2{fill:var(--s2)}.l1{stroke:var(--s1)}.l2{stroke:var(--s2)}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.warn{stroke:var(--warn)}.crit{stroke:var(--crit)}.ref{stroke:var(--ink2)}
+</style>
+<rect class="bg" width="876" height="366" rx="8"/>
+<text x="16.0" y="26.0" text-anchor="start" class="title">Evaluation gate: F1 per class on the validation set</text>
+<text x="16.0" y="44.0" text-anchor="start">A version is promoted when its macro F1 clears the minimum; per-class drop rules apply from v2.</text>
+<text x="16.0" y="76.0" text-anchor="start" class="ink">image-classifier: macro F1 0.73 (n = 600)</text>
+<line class="grid" x1="166.0" x2="166.0" y1="86" y2="306"/>
+<text x="166.0" y="322.0" text-anchor="middle" class="num">0</text>
+<line class="grid" x1="281.0" x2="281.0" y1="86" y2="306"/>
+<text x="281.0" y="322.0" text-anchor="middle" class="num">0.5</text>
+<line class="grid" x1="396.0" x2="396.0" y1="86" y2="306"/>
+<text x="396.0" y="322.0" text-anchor="middle" class="num">1</text>
+<line class="ref" stroke-width="1.5" x1="333.5" x2="333.5" y1="84.0" y2="310.0"/>
+<text x="333.5" y="336.0" text-anchor="middle" class="ink">macro 0.73</text>
+<line class="crit" stroke-width="1.5" stroke-dasharray="4 3" x1="304.0" x2="304.0" y1="84.0" y2="310.0"/>
+<text x="304.0" y="350.0" text-anchor="middle" class="ink">gate min 0.60</text>
+<text x="158.0" y="101.0" text-anchor="end">SeaLake</text>
+<path class="s1" d="M166.0,91.0h201.6a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-201.6z"><title>SeaLake: F1 0.894</title></path>
+<text x="376.6" y="101.0" text-anchor="start" class="num halo">0.89</text>
+<text x="158.0" y="123.0" text-anchor="end">Forest</text>
+<path class="s1" d="M166.0,113.0h199.9a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-199.9z"><title>Forest: F1 0.886</title></path>
+<text x="374.9" y="123.0" text-anchor="start" class="num halo">0.89</text>
+<text x="158.0" y="145.0" text-anchor="end">Industrial</text>
+<path class="s1" d="M166.0,135.0h199.6a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-199.6z"><title>Industrial: F1 0.885</title></path>
+<text x="374.6" y="145.0" text-anchor="start" class="num halo">0.89</text>
+<text x="158.0" y="167.0" text-anchor="end">Residential</text>
+<path class="s1" d="M166.0,157.0h194.4a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-194.4z"><title>Residential: F1 0.863</title></path>
+<text x="369.4" y="167.0" text-anchor="start" class="num halo">0.86</text>
+<text x="158.0" y="189.0" text-anchor="end">AnnualCrop</text>
+<path class="s1" d="M166.0,179.0h188.2a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-188.2z"><title>AnnualCrop: F1 0.836</title></path>
+<text x="363.2" y="189.0" text-anchor="start" class="num halo">0.84</text>
+<text x="158.0" y="211.0" text-anchor="end">HerbaceousVegetation</text>
+<path class="s1" d="M166.0,201.0h156.6a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-156.6z"><title>HerbaceousVegetation: F1 0.698</title></path>
+<text x="331.6" y="211.0" text-anchor="start" class="num halo">0.70</text>
+<text x="158.0" y="233.0" text-anchor="end">Pasture</text>
+<path class="s1" d="M166.0,223.0h153.7a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-153.7z"><title>Pasture: F1 0.686</title></path>
+<text x="328.7" y="233.0" text-anchor="start" class="num halo">0.69</text>
+<text x="158.0" y="255.0" text-anchor="end">River</text>
+<path class="s1" d="M166.0,245.0h130.8a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-130.8z"><title>River: F1 0.586</title></path>
+<text x="305.8" y="255.0" text-anchor="start" class="num halo">0.59</text>
+<text x="158.0" y="277.0" text-anchor="end">PermanentCrop</text>
+<path class="s1" d="M166.0,267.0h125.5a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-125.5z"><title>PermanentCrop: F1 0.563</title></path>
+<text x="300.5" y="277.0" text-anchor="start" class="num halo">0.56</text>
+<text x="158.0" y="299.0" text-anchor="end">Highway</text>
+<path class="s1" d="M166.0,289.0h84.5a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-84.5z"><title>Highway: F1 0.385</title></path>
+<text x="259.5" y="299.0" text-anchor="start" class="num halo">0.38</text>
+<text x="446.0" y="76.0" text-anchor="start" class="ink">covertype-classifier: macro F1 0.64 (n = 600)</text>
+<line class="grid" x1="596.0" x2="596.0" y1="86" y2="240"/>
+<text x="596.0" y="256.0" text-anchor="middle" class="num">0</text>
+<line class="grid" x1="711.0" x2="711.0" y1="86" y2="240"/>
+<text x="711.0" y="256.0" text-anchor="middle" class="num">0.5</text>
+<line class="grid" x1="826.0" x2="826.0" y1="86" y2="240"/>
+<text x="826.0" y="256.0" text-anchor="middle" class="num">1</text>
+<line class="ref" stroke-width="1.5" x1="742.7" x2="742.7" y1="84.0" y2="244.0"/>
+<text x="742.7" y="270.0" text-anchor="middle" class="ink">macro 0.64</text>
+<line class="crit" stroke-width="1.5" stroke-dasharray="4 3" x1="711.0" x2="711.0" y1="84.0" y2="244.0"/>
+<text x="711.0" y="284.0" text-anchor="middle" class="ink">gate min 0.50</text>
+<text x="588.0" y="101.0" text-anchor="end">Lodgepole Pine</text>
+<path class="s2" d="M596.0,91.0h189.4a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-189.4z"><title>Lodgepole Pine: F1 0.841</title></path>
+<text x="794.4" y="101.0" text-anchor="start" class="num halo">0.84</text>
+<text x="588.0" y="123.0" text-anchor="end">Spruce/Fir</text>
+<path class="s2" d="M596.0,113.0h178.0a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-178.0z"><title>Spruce/Fir: F1 0.791</title></path>
+<text x="783.0" y="123.0" text-anchor="start" class="num halo">0.79</text>
+<text x="588.0" y="145.0" text-anchor="end">Krummholz</text>
+<path class="s2" d="M596.0,135.0h168.5a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-168.5z"><title>Krummholz: F1 0.750</title></path>
+<text x="773.5" y="145.0" text-anchor="start" class="num halo">0.75</text>
+<text x="588.0" y="167.0" text-anchor="end">Ponderosa Pine</text>
+<path class="s2" d="M596.0,157.0h157.3a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-157.3z"><title>Ponderosa Pine: F1 0.701</title></path>
+<text x="762.3" y="167.0" text-anchor="start" class="num halo">0.70</text>
+<text x="588.0" y="189.0" text-anchor="end">Cottonwood/Willow</text>
+<path class="s2" d="M596.0,179.0h149.3a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-149.3z"><title>Cottonwood/Willow: F1 0.667</title></path>
+<text x="754.3" y="189.0" text-anchor="start" class="num halo">0.67</text>
+<text x="588.0" y="211.0" text-anchor="end">Douglas-fir</text>
+<path class="s2" d="M596.0,201.0h94.6a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-94.6z"><title>Douglas-fir: F1 0.429</title></path>
+<text x="699.6" y="211.0" text-anchor="start" class="num halo">0.43</text>
+<text x="588.0" y="233.0" text-anchor="end">Aspen</text>
+<path class="s2" d="M596.0,223.0h61.7a4.0,4.0 0 0 1 4.0,4.0v5.0a4.0,4.0 0 0 1 -4.0,4.0h-61.7z"><title>Aspen: F1 0.286</title></path>
+<text x="666.7" y="233.0" text-anchor="start" class="num halo">0.29</text>
+</svg>
