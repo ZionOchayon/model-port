@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - `scripts/collect_results.py`: saves what a finished demo left behind (Prometheus series, alerts,
@@ -229,6 +231,7 @@ All notable changes to this project are documented here. The format follows
 - Local Ray Train integration test: TorchTrainer with DDP (gloo), a checkpoint per epoch and resume; XGBoostTrainer
   with a checkpoint per boosting round and resume.
 
-[Unreleased]: https://github.com/ZionOchayon/model-port/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ZionOchayon/model-port/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ZionOchayon/model-port/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ZionOchayon/model-port/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ZionOchayon/model-port/releases/tag/v0.1.0

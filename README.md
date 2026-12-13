@@ -252,9 +252,8 @@ How it would move to Amazon EKS, phase by phase (a plan, not yet run): [path to 
 
 ## Status
 
-- Released: v0.1 (ingest, training, gate) and v0.2 (serving, canary, promotion and rollback, batch). See [CHANGELOG](CHANGELOG.md).
-- Done, not yet released: v0.3 (metrics, dashboards, drift detection, alerts, `make demo`), run end to end in CI.
-- Next: a run on the full profile (8 CPUs) for the Grafana dashboards, and the v0.3 release.
+- Released: v0.1 (ingest, training, gate), v0.2 (serving, canary, promotion and rollback, batch) and v0.3 (metrics, dashboards, drift detection, alerts, `make demo`). See [CHANGELOG](CHANGELOG.md).
+- Next: a run on the full profile (8 CPUs) for screenshots of the Grafana dashboards.
 
 ## Versions
 
