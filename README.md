@@ -4,7 +4,21 @@
 
 **A data scientist puts a model into production with one command, on a local Kubernetes cluster.**
 
-modelport is an open-source ML platform on kind: distributed training on Ray, dataset versioning with quality checks, an evaluation gate, online serving with a canary and zero-downtime promotion, daily batch inference, and drift detection with dashboards and alerts, all driven by `modelport submit`. See [Scope](#scope-of-v03).
+modelport is an open-source ML platform on kind, built on Ray, Airflow and MLflow. You write a model; `modelport submit` trains it, gates it, serves it behind a canary, scores batch data with it every day and watches it for drift.
+
+```mermaid
+flowchart LR
+    DS(["Model folder"]) -->|modelport submit| T["Train<br/>Ray Train on its own RayJob"]
+    T --> G{"Evaluation<br/>gate"}
+    G -->|passed| C["Canary<br/>beside the champion"]
+    G -->|failed| X1["Rejected,<br/>reasons recorded"]
+    C -->|healthy| CH(["Champion<br/>serves traffic"])
+    C -->|errors or latency| X2["Rolled back"]
+    CH --> B["Daily batch scoring"]
+    CH --> D{"Daily drift check"}
+    D -->|PSI over threshold| A["Alert"]
+    N["New data in S3"] -->|quality checks| T
+```
 
 ## Key findings
 
@@ -15,13 +29,11 @@ modelport is an open-source ML platform on kind: distributed training on Ray, da
 - **Drift:** 5 minutes of 'invert' images moved stat_brightness to PSI 0.31 (critical at 0.25); ModelDriftCritical was firing 62 s after the traffic ended.
 <!-- findings:end -->
 
-Details and charts: [Results](#results).
+Charts and raw numbers: [Results](#results).
 
 ## Quickstart
 
-You need Docker with 16 GB of memory for the engine and [uv](https://docs.astral.sh/uv/). kind, kubectl and Helm come with the dev toolbox (or install them with `scripts/install-tools.sh` on Linux).
-
-Tested on Ubuntu 24.04 (CI, every push) and on Windows 11 with Docker Desktop through the toolbox (smoke profile). macOS: untested.
+You need Docker and [uv](https://docs.astral.sh/uv/). The full profile needs 16 GB and 8 CPUs for Docker; `PROFILE=smoke` needs 12 GB and 4 CPUs (no Grafana or Alertmanager). kind, kubectl and Helm come with the dev toolbox. Tested on Ubuntu 24.04 (CI, every push) and Windows 11 with Docker Desktop (smoke profile); macOS untested.
 
 ```bash
 # 1. bring the platform up (once; the first run builds the images)
@@ -42,42 +54,132 @@ uv run modelport status covertype-classifier
 uv run modelport predict covertype-classifier examples/models/covertype-classifier/example/input.parquet
 ```
 
-A model is three things in a folder:
+A model is a folder with three things in it, and none of them mentions Kubernetes, Ray or Airflow:
 
-1. **A `BaseModel` subclass** with `load`, `preprocess`, `predict` and `train_loop` ([SDK guide](docs/components/sdk.md)).
-2. **A `model.yaml`** with its name, labels, input columns, training settings and gate thresholds ([reference](docs/components/model-yaml.md)).
-3. **`example/input.parquet`**: a few input rows `modelport validate` runs `predict` on.
+```text
+covertype-classifier/
+├─ model.py                # a BaseModel subclass: load, preprocess, predict, train_loop
+├─ model.yaml              # name, labels, input columns, training settings, gate thresholds
+└─ example/input.parquet   # a few rows that `modelport validate` runs predict on
+```
 
-`modelport submit` does the rest. Nothing in the folder mentions Kubernetes, Ray clusters or Airflow.
+Guides: [SDK](docs/components/sdk.md), [`model.yaml` reference](docs/components/model-yaml.md).
 
 ## What happens after `submit`
 
-```text
-modelport submit DIR
-  └─ validate, package code.zip, log it to MLflow
-     └─ Airflow train_model
-          └─ RayJob on its own Ray cluster: Ray Train on N workers, a checkpoint per epoch, resume on failure
-               └─ register an MLflow version: weights, signature, lineage tags, drift baseline
-                    └─ Airflow evaluate_and_promote (shared Ray cluster)
-                         ├─ passed → state candidate, alias candidate
-                         │    └─ Airflow deploy_candidate: canary beside the champion on Ray Serve
-                         │         ├─ passed → zero-downtime swap, alias champion (old one: previous)
-                         │         └─ failed → rolled back, state rejected, every reason recorded
-                         └─ failed → state rejected, every reason recorded
-every day: Airflow batch_inference → each champion scores s3://batch-input/<dataset>/<day>/ on the shared cluster
-every day: Airflow drift_check → PSI of each champion's logged traffic against its training baseline → alerts
-new file in s3://incoming/<dataset>/
-  └─ Airflow ingest_dataset: quality checks → dataset v<N+1> or quarantine
-       └─ retrain_on_dataset → train_model for every subscribed model
+```mermaid
+flowchart TD
+    S["modelport submit DIR<br/>validate, package code.zip, log it to MLflow"] --> TM
+    subgraph TM["Airflow: train_model"]
+        RJ["RayJob on its own Ray cluster<br/>N workers, a checkpoint per epoch, resume on failure"]
+        RJ --> REG["New MLflow version<br/>weights, signature, lineage tags, drift baseline"]
+    end
+    TM --> EP{"Airflow: evaluate_and_promote<br/>on the shared Ray cluster"}
+    EP -->|passed| CAND["alias candidate"]
+    EP -->|failed| REJ["state rejected<br/>every reason recorded"]
+    CAND --> DC{"Airflow: deploy_candidate<br/>canary beside the champion on Ray Serve"}
+    DC -->|passed| CHAMP["zero-downtime swap<br/>alias champion, the old one becomes previous"]
+    DC -->|failed| RB["rolled back, state rejected"]
 ```
 
-| Alias | Points at |
-| --- | --- |
-| `candidate` | The newest version that passed the gate. |
-| `champion` | The version that serves traffic and scores batch input. |
-| `previous` | The champion before the current one, for rollback. |
+The platform also runs on its own, without anyone calling it:
+
+```mermaid
+flowchart LR
+    IN["New file in<br/>s3://incoming/DATASET/"] --> ING{"ingest_dataset<br/>quality checks"}
+    ING -->|passed| V["Dataset version N+1"] --> RT["retrain_on_dataset"] --> TR["train_model for every<br/>model subscribed to it"]
+    ING -->|failed| Q["Quarantine with a report"]
+    DAY(["Every day"]) --> BI["batch_inference<br/>each champion scores the day's input"]
+    DAY --> DR["drift_check<br/>PSI against the training baseline"] --> AL["Alerts in Prometheus"]
+```
+
+Each model version moves between three aliases in MLflow; only Airflow moves them:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> candidate: passes the gate
+    candidate --> champion: canary passes, or modelport promote
+    candidate --> rejected: canary fails
+    champion --> previous: a newer champion
+    previous --> champion: modelport rollback
+```
 
 Details: [ingest](docs/components/ingest.md), [training](docs/components/training.md), [gate](docs/components/gate.md), [serving](docs/components/serving.md), [canary and rollback](docs/components/canary.md), [batch](docs/components/batch.md), [drift](docs/components/drift.md), [monitoring](docs/components/monitoring.md), [alerts](docs/components/alerts.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CLI["modelport CLI<br/>on your machine"]
+    subgraph kind["kind cluster modelport"]
+        subgraph platform["platform"]
+            AF["Airflow 3.4<br/>orchestrates"]
+            ML["MLflow 3.18<br/>registry, lineage, aliases"]
+            PG[("PostgreSQL 18")]
+            S3[("MinIO S3<br/>datasets, checkpoints, artifacts")]
+        end
+        subgraph ray["ray"]
+            KR["KubeRay operator"]
+            RJ["RayJob<br/>one per training run"]
+            SH["Shared RayCluster<br/>evaluation, batch"]
+            SV["RayService<br/>online serving"]
+        end
+        subgraph monitoring["monitoring"]
+            PR["Prometheus<br/>and Pushgateway"]
+            GR["Grafana, Alertmanager<br/>full profile"]
+        end
+    end
+    CLI -->|submit, status| AF
+    CLI -->|predict| SV
+    AF -->|creates| RJ
+    AF -->|submits jobs| SH
+    AF -->|deploys versions| SV
+    KR -.->|manages| RJ & SH & SV
+    RJ & SH --> ML
+    RJ & SH & SV --> S3
+    ML & AF --> PG
+    PR -.->|scrapes| AF & KR & SV
+    PR --> GR
+```
+
+- **Airflow orchestrates, Ray computes.** Airflow is the only writer of aliases; Ray does the work.
+- **MLflow is the source of truth** for versions, lineage tags, aliases and gate reports; MinIO holds the bytes.
+- **Three Ray patterns**, each where it fits:
+
+| Pattern | Used for | Why |
+| --- | --- | --- |
+| RayJob with its own cluster | Training | Minutes of work on several workers: isolated, sized per model, resumed from a checkpoint, deleted when done. |
+| Jobs on the shared `modelport-shared` cluster | Evaluation, batch | Short jobs: no cluster to create; workers scale from zero and back. |
+| RayService `modelport-serve` | Online serving | One app per model version with its own runtime environment, changed without downtime. |
+
+A RayJob pays about 28 s to start its cluster; a shared cluster with a worker already up starts a job in about 1 s ([Results](#results)). That is why short jobs share a cluster and training gets its own.
+
+```text
+sdk/        the modelport CLI and the BaseModel SDK a data scientist uses
+platform/   Airflow DAGs and the training, gate, serving, batch and drift code they run on Ray
+deploy/     kind config, Helm values, manifests, images, monitoring rules and dashboards
+examples/   two example models and the script that downloads the public datasets
+bench/      make bench and the failure drills
+scripts/    make targets: up, down, verify, demo, checks
+docs/       component guides, ADRs, runbook and results
+```
+
+Installation key by key: [infrastructure](docs/components/infrastructure.md). Decisions: [docs/adr/](docs/adr/README.md). When something goes wrong: [runbook](docs/runbook.md).
+
+## What's included
+
+| Area | What you get |
+| --- | --- |
+| Data | Uploads checked against a contract; bad files quarantined with a report; versioned datasets; retraining when new data lands. |
+| Training | Ray Train on its own RayJob; a checkpoint per epoch; resume after a worker dies; lineage and a drift baseline in MLflow. |
+| Gate | A minimum score and a per-class drop limit against the champion; every reason for a rejection recorded. |
+| Serving | Ray Serve; a canary judged on live errors and latency; zero-downtime promotion; rollback in one command. |
+| Batch | Every champion scores each day's input; a rerun never duplicates rows. |
+| Monitoring | Prometheus metrics from every component, four Grafana dashboards, seven alerts each with a runbook section, optional Slack. |
+| Drift | PSI per feature every day, plus the live prediction distribution. |
+
+CI brings the whole platform up on kind on every push and runs it end to end, failures included: a broken model that must be rejected, a training worker killed mid-run, a promotion under load, a canary that must roll back, a batch day run twice and drifted traffic that must fire `ModelDriftCritical`.
 
 ## Commands
 
@@ -94,60 +196,19 @@ All options and exit codes: [CLI reference](docs/components/cli.md).
 
 | `make` | What it does |
 | --- | --- |
-| `make up` | Create the kind cluster and install everything (`PROFILE=full` or `smoke`). |
+| `make up` | Create the cluster and install everything (`PROFILE=full` or `smoke`). |
+| `make ui` | Forward the UIs and print their URLs and logins. |
+| `make demo` | Onboard both example models, run a batch day, then send drifted traffic (`DEMO_MODEL=` for one model). |
+| `make verify` | After `make demo`: check what it left behind in MLflow, S3, Ray and Prometheus. |
 | `make down` | Delete the cluster and local state. |
-| `make ui` | Port-forward Airflow, MLflow, MinIO, the Ray dashboard, Serve, Prometheus and (full profile) Grafana and Alertmanager, and print the URLs and logins. |
 | `make images` | Build the three modelport images and load them into kind. |
 | `make test` | Unit, contract and local integration tests (no cluster). |
 | `make lint` | `ruff check` and `ruff format --check`. |
 | `make typecheck` | `mypy --strict`. |
-| `make help` | List the targets. |
-| `make verify` | After `make demo`: check what it left behind from the artifacts (MLflow, RayJob state, S3, Prometheus, Grafana on full). The CI flow checks more with `scripts/verify.py --checks`. |
-| `make demo` | Onboard both example models from their default `model.yaml`, run one batch day, then send drifted traffic until `ModelDriftCritical` fires. Needs the full profile (16 GB for Docker). |
-| `make bench` | Measure the Ray patterns and run the failure drills for the results table (`REPS=5`). |
+| `make bench` | Measure the Ray patterns and run the failure drills (`REPS=5`). |
 | `make metrics-check` | Every Prometheus target up, every metric source with data. |
 | `make rules-test` | Unit tests for the alert rules. |
-
-## Architecture
-
-```text
-kind cluster "modelport"
-├─ platform    Airflow 3.4 (scheduler, API server, DAG processor, triggerer) · MLflow 3.18 · PostgreSQL 18 · MinIO (S3)
-├─ ray         KubeRay operator · one RayJob cluster per training run · RayCluster modelport-shared · RayService modelport-serve
-└─ monitoring  Prometheus (kube-prometheus-stack; Grafana and Alertmanager on the full profile)
-```
-
-- **Airflow orchestrates, Ray computes.** Airflow is the only writer of aliases; Ray does the work.
-- **Three Ray patterns** (below): a RayJob per training run, jobs on the shared cluster for evaluation and batch, and a RayService for online serving.
-- **MLflow is the registry and the source of truth** for versions, lineage tags, aliases and gate reports; MinIO holds datasets, checkpoints and artifacts.
-
-```text
-sdk/        the modelport CLI and the BaseModel SDK a data scientist uses
-platform/   Airflow DAGs and the training, gate, serving, batch and drift code they run on Ray
-deploy/     kind config, Helm values, manifests, images and monitoring rules and dashboards
-examples/   two example models and the script that downloads the public datasets
-bench/      make bench and the failure drills
-scripts/    make targets: up, down, verify, demo, checks
-docs/       component guides, ADRs, runbook and bench results
-```
-
-How it is installed, key by key: [infrastructure](docs/components/infrastructure.md). Architecture decisions: [docs/adr/](docs/adr/README.md). When something goes wrong: [runbook](docs/runbook.md).
-
-## Ray patterns
-
-| Pattern | Used for | Why |
-| --- | --- | --- |
-| RayJob with its own cluster | Training | Minutes of work on several workers: isolated, sized per model, resumed from a checkpoint, deleted when done. |
-| Jobs on the shared `modelport-shared` cluster | Evaluation, batch inference | Short jobs: no cluster to create, workers scale from zero and back. |
-| RayService `modelport-serve` | Online serving | Long-running apps per model version, each with its own runtime environment, changed without downtime. |
-
-The [Results](#results) table measures the first two on the same job. A shared cluster with a worker already up is the cheap case: no cluster to create and about a quarter of the CPU-seconds. From zero workers, the shared cluster and a RayJob spend about the same 20-30 s getting a worker ready, but a RayJob counts it as startup and the shared cluster as duration. That is why evaluation and batch share one cluster while training gets its own.
-
-## Scope of v0.3
-
-Working: ingest with quality checks and quarantine, dataset versions, retraining on new data, distributed training with checkpoints and resume, registration with lineage and a drift baseline, the evaluation gate, serving on Ray Serve with a canary judged on live errors and latency, zero-downtime promotion and rollback, daily batch inference with reruns that never duplicate, and `validate`, `submit`, `status`, `predict`, `promote` and `rollback`. On top of that: drift detection in two layers (daily PSI per feature, and the live prediction distribution), Prometheus metrics from every component, four Grafana dashboards, seven alerts with a runbook section each, optional Slack notifications, and `make demo`.
-
-CI brings the whole platform up on kind and runs this flow end to end, including a deliberately broken model that must be rejected, a training worker killed mid-run, two models served side by side, a promotion under load, a canary that must be rolled back, a batch day run twice, a metrics check and drifted traffic that must fire `ModelDriftCritical`. The full profile (Grafana, Alertmanager, `make demo`) needs 16 GB for Docker and is not run in CI.
+| `make help` | List the targets. |
 
 ## Results
 
@@ -163,7 +224,7 @@ RayJob per job against the shared cluster, measured by `make bench` ([method](do
 Median (min-max) of n runs per pattern. Host: runner: 4 vCPU, 15 GiB. Raw data: [bench-20261128T082637Z.csv](docs/results/raw/bench-20261128T082637Z.csv).
 <!-- bench:end -->
 
-Failure drills, run once per bench in the same workflow ([outcomes](docs/results/drills.md)): a training worker killed after its first checkpoint resumes instead of restarting; a promotion under constant load fails no request; a canary that fails half its requests is rolled back while the champion keeps serving.
+Failure drills ([outcomes](docs/results/drills.md)): a training worker killed after its first checkpoint resumes instead of restarting; a promotion under constant load fails no request; a canary that fails half its requests is rolled back while the champion keeps serving.
 
 ### Demo run
 
@@ -178,33 +239,33 @@ One `make demo` run (GitHub Actions run 48971206855, 2026-12-12). Numbers: [demo
 
 ## Monitoring
 
-Prometheus scrapes Ray, KubeRay, Serve, Airflow, MLflow, MinIO and Kubernetes; DAGs push gate, canary, alias and drift results to a Pushgateway. On the full profile, Grafana has four dashboards in the folder `modelport`:
+Prometheus scrapes Ray, KubeRay, Serve, Airflow, MLflow, MinIO and Kubernetes; the DAGs push gate, canary, alias and drift results to a Pushgateway. On the full profile, Grafana has four dashboards in the folder `modelport`:
 
 | Dashboard | Shows |
 | --- | --- |
-| Platform overview | Firing alerts, Ray clusters and RayJobs, CPU and memory per Ray cluster and namespace, pods not ready, restarts, OOM kills. |
-| Serving | Requests, 5xx ratio and latency per model against its threshold, the canary traffic split, replicas and app status. |
-| Models | Active versions, promotion history, last gate and canary result, PSI per feature, live confidence and class shares against the baseline. |
-| Pipelines | DAG runs and durations, task durations, scheduler delay, the Ray patterns' startup, duration and CPU-seconds. |
+| Platform overview | Firing alerts, Ray clusters and RayJobs, CPU and memory, pods not ready, restarts, OOM kills. |
+| Serving | Requests, 5xx ratio and latency per model, the canary traffic split, replicas. |
+| Models | Active versions, promotion history, last gate and canary result, PSI per feature. |
+| Pipelines | DAG runs and durations, scheduler delay, the Ray patterns' startup and CPU-seconds. |
 
-Alerts: `ModelDriftWarning`, `ModelDriftCritical` (batch and live), `ServeErrorRate`, `ServeLatencyP95`, `CanaryFailed`, `DagFailed` and `RayJobStuck`. Drift thresholds and latency limits come from each model's `model.yaml`. Details: [monitoring](docs/components/monitoring.md), [drift](docs/components/drift.md), [alerts](docs/components/alerts.md), [runbook](docs/runbook.md#alerts).
+Alerts: `ModelDriftWarning`, `ModelDriftCritical`, `ServeErrorRate`, `ServeLatencyP95`, `CanaryFailed`, `DagFailed`, `RayJobStuck`; thresholds come from each model's `model.yaml` ([alerts](docs/components/alerts.md), [runbook](docs/runbook.md#alerts)).
 
 ## Limits
 
 modelport is a development environment, not a production platform:
 
 - One tenant, no SSO, no high availability; one kind node.
-- Development credentials only: generated once by `make up`, stored in Kubernetes Secrets and `.modelport/credentials.env`.
+- Development credentials only, generated by `make up` into Kubernetes Secrets and `.modelport/credentials.env`.
 - MinIO is built from its last community release, whose repository is archived (ADR-0003).
 - CPU only; no GPU in CI.
 
-How it would move to Amazon EKS and scale, phase by phase (a plan, not yet run): [path to production](docs/path-to-production.md).
+How it would move to Amazon EKS, phase by phase (a plan, not yet run): [path to production](docs/path-to-production.md).
 
 ## Status
 
 - Released: v0.1 (ingest, training, gate) and v0.2 (serving, canary, promotion and rollback, batch). See [CHANGELOG](CHANGELOG.md).
 - Done, not yet released: v0.3 (metrics, dashboards, drift detection, alerts, `make demo`), run end to end in CI.
-- Next: a full measurement run on the full profile, and the v0.3 release with its results.
+- Next: a run on the full profile (8 CPUs) for the Grafana dashboards, and the v0.3 release.
 
 ## Versions
 
