@@ -68,18 +68,14 @@ Guides: [SDK](docs/components/sdk.md), [`model.yaml` reference](docs/components/
 ## What happens after `submit`
 
 ```mermaid
-flowchart TD
-    S["modelport submit DIR<br/>validate, package code.zip, log it to MLflow"] --> TM
-    subgraph TM["Airflow: train_model"]
-        RJ["RayJob on its own Ray cluster<br/>N workers, a checkpoint per epoch, resume on failure"]
-        RJ --> REG["New MLflow version<br/>weights, signature, lineage tags, drift baseline"]
-    end
-    TM --> EP{"Airflow: evaluate_and_promote<br/>on the shared Ray cluster"}
-    EP -->|passed| CAND["alias candidate"]
-    EP -->|failed| REJ["state rejected<br/>every reason recorded"]
-    CAND --> DC{"Airflow: deploy_candidate<br/>canary beside the champion on Ray Serve"}
-    DC -->|passed| CHAMP["zero-downtime swap<br/>alias champion, the old one becomes previous"]
-    DC -->|failed| RB["rolled back, state rejected"]
+flowchart LR
+    S["modelport submit<br/>validate, package,<br/>log to MLflow"] --> T["train_model<br/>RayJob on its own cluster,<br/>checkpoint per epoch"]
+    T --> R["New MLflow version<br/>lineage, drift baseline"]
+    R --> E["evaluate_and_promote<br/>gate on the shared cluster"]
+    E -->|failed| X1["rejected,<br/>reasons recorded"]
+    E -->|passed| D["deploy_candidate<br/>canary on Ray Serve"]
+    D -->|failed| X2["rolled back"]
+    D -->|passed| P(["champion<br/>zero-downtime swap"])
 ```
 
 The platform also runs on its own, without anyone calling it:
@@ -110,37 +106,30 @@ Details: [ingest](docs/components/ingest.md), [training](docs/components/trainin
 ## Architecture
 
 ```mermaid
-flowchart LR
-    CLI["modelport CLI<br/>on your machine"]
-    subgraph kind["kind cluster modelport"]
+flowchart TB
+    CLI["modelport CLI on your machine"]
+    subgraph kind["kind cluster"]
+        direction TB
         subgraph platform["platform"]
-            AF["Airflow 3.4<br/>orchestrates"]
-            ML["MLflow 3.18<br/>registry, lineage, aliases"]
-            PG[("PostgreSQL 18")]
-            S3[("MinIO S3<br/>datasets, checkpoints, artifacts")]
+            AF["Airflow<br/>orchestrates"]
+            ML["MLflow<br/>registry, aliases"]
+            DB[("PostgreSQL")]
+            S3[("MinIO S3<br/>datasets, artifacts")]
         end
-        subgraph ray["ray"]
-            KR["KubeRay operator"]
-            RJ["RayJob<br/>one per training run"]
+        subgraph ray["ray: KubeRay operator"]
+            RJ["RayJob per<br/>training run"]
             SH["Shared RayCluster<br/>evaluation, batch"]
             SV["RayService<br/>online serving"]
         end
         subgraph monitoring["monitoring"]
-            PR["Prometheus<br/>and Pushgateway"]
-            GR["Grafana, Alertmanager<br/>full profile"]
+            PR["Prometheus<br/>scrapes every component"] --> GR["Grafana, Alertmanager<br/>full profile"]
         end
     end
     CLI -->|submit, status| AF
     CLI -->|predict| SV
-    AF -->|creates| RJ
-    AF -->|submits jobs| SH
-    AF -->|deploys versions| SV
-    KR -.->|manages| RJ & SH & SV
+    AF --> RJ & SH & SV
     RJ & SH --> ML
-    RJ & SH & SV --> S3
-    ML & AF --> PG
-    PR -.->|scrapes| AF & KR & SV
-    PR --> GR
+    ML --> DB & S3
 ```
 
 - **Airflow orchestrates, Ray computes.** Airflow is the only writer of aliases; Ray does the work.
